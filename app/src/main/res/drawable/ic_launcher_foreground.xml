@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/ic_jasper_foreground_1796131615657"
+        android:drawable="@drawable/ic_jasper_icon_fg"
         android:gravity="center" />
 </layer-list>

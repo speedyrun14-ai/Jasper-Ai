@@ -183,7 +183,7 @@ fun SettingsScreen(
                                 )
                             } else {
                                 Image(
-                                    painter = painterResource(id = R.drawable.img_jasper_avatar_1796131617779),
+                                    painter = painterResource(id = R.drawable.ic_jasper_logo),
                                     contentDescription = "User avatar",
                                     modifier = Modifier
                                         .size(52.dp)

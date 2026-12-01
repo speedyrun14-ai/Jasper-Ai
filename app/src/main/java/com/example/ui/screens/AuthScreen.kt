@@ -105,10 +105,10 @@ fun AuthScreen(
             verticalArrangement = Arrangement.Center
         ) {
             Image(
-                painter = painterResource(id = R.drawable.img_jasper_avatar_1796131617779),
+                painter = painterResource(id = R.drawable.ic_jasper_logo),
                 contentDescription = "Jasper Logo",
                 modifier = Modifier
-                    .size(76.dp)
+                    .size(80.dp)
                     .clip(CircleShape),
                 contentScale = ContentScale.Crop
             )

@@ -227,7 +227,7 @@ fun ChatScreen(
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Image(
-                                painter = painterResource(id = R.drawable.img_jasper_avatar_1796131617779),
+                                painter = painterResource(id = R.drawable.ic_jasper_logo),
                                 contentDescription = null,
                                 modifier = Modifier
                                     .size(24.dp)
@@ -645,7 +645,7 @@ private fun ChatMessageArea(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Image(
-                    painter = painterResource(id = R.drawable.img_jasper_avatar_1796131617779),
+                    painter = painterResource(id = R.drawable.ic_jasper_logo),
                     contentDescription = "Jasper assistant",
                     modifier = Modifier
                         .size(64.dp)
@@ -837,7 +837,7 @@ private fun MessageBubbleRow(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Image(
-                                painter = painterResource(id = R.drawable.img_jasper_avatar_1796131617779),
+                                painter = painterResource(id = R.drawable.ic_jasper_logo),
                                 contentDescription = null,
                                 modifier = Modifier
                                     .size(20.dp)

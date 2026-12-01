@@ -19,6 +19,7 @@ import com.example.data.model.ResponseStyle
 import com.example.data.model.UserSettingsRecord
 import com.example.files.DocumentProcessor
 import com.example.ui.screens.AuthScreen
+import com.example.ui.screens.JasperSplashScreen
 import com.example.ui.screens.OnboardingScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.theme.JasperTheme
@@ -266,5 +267,16 @@ class ExampleRobolectricTest {
         composeRule.onNodeWithText("Ada Lovelace").assertIsDisplayed()
         composeRule.onNodeWithTag("open_memory_manager").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("sign_out_button").assertIsDisplayed()
+    }
+
+    @Test
+    fun `animated splash screen displays logo and branding`() {
+        composeRule.setContent {
+            JasperTheme {
+                JasperSplashScreen(onFinished = {})
+            }
+        }
+        composeRule.onNodeWithTag("jasper_loading_screen").assertIsDisplayed()
+        composeRule.onNodeWithText("JASPER").assertIsDisplayed()
     }
 }
