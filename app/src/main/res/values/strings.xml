@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">Jasper</string>
+    <string name="app_tagline">Calm, autonomous personal intelligence</string>
+    <string name="nav_chat">Chat</string>
+    <string name="nav_agent">Agent</string>
+    <string name="nav_knowledge">Knowledge</string>
+    <string name="nav_models">Models</string>
+    <string name="nav_settings">Settings</string>
+    <string name="action_new_chat">New chat</string>
+    <string name="action_send">Send message</string>
+    <string name="action_stop">Stop generation</string>
+    <string name="action_attach_file">Attach document</string>
+    <string name="action_attach_image">Attach image</string>
+    <string name="action_sign_in_google">Continue with Google</string>
+    <string name="action_sign_out">Sign out</string>
+    <string name="auth_title">Welcome to Jasper</string>
+    <string name="auth_subtitle">Your personal AI workspace with optional local models, verified public knowledge, and private synced memory.</string>
+    <string name="auth_no_key_badge">No paid AI API key required</string>
+    <string name="offline_banner">Offline mode — local models, cached knowledge, and on-device tools remain available.</string>
+    <string name="error_generic">Something went wrong. You can retry safely.</string>
+</resources>

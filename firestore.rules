@@ -1,0 +1,264 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Deny all access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 200)) &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 1000)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidConversation(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.archived is bool &&
+             data.pinned is bool &&
+             data.lastMessagePreview is string && data.lastMessagePreview.size() <= 400 &&
+             data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 50000 &&
+             data.modelUsed is string && data.modelUsed.size() <= 120 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMessage(data, userId, conversationId) {
+      return data.userId == userId &&
+             data.conversationId == conversationId &&
+             data.role is string && data.role in ['user', 'assistant', 'system'] &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 50000 &&
+             data.engineMode is string && data.engineMode.size() <= 120 &&
+             data.citationsJson is string && data.citationsJson.size() <= 25000 &&
+             data.attachmentsJson is string && data.attachmentsJson.size() <= 25000 &&
+             data.agentRunId is string && data.agentRunId.size() <= 128 &&
+             data.errorFlag is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMemory(data, userId) {
+      return data.userId == userId &&
+             data.type is string && data.type in ['preference', 'communication', 'fact', 'project', 'summary', 'context'] &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 2000 &&
+             data.keywords is string && data.keywords.size() <= 400 &&
+             data.sourceConversationId is string && data.sourceConversationId.size() <= 128 &&
+             data.approvedByUser is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidNote(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.content is string && data.content.size() <= 25000 &&
+             data.tags is string && data.tags.size() <= 400 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAgentRun(data, userId) {
+      return data.userId == userId &&
+             data.goal is string && data.goal.size() >= 1 && data.goal.size() <= 2000 &&
+             data.status is string && data.status in ['planning', 'running', 'awaiting_permission', 'completed', 'failed', 'cancelled'] &&
+             data.stepsJson is string && data.stepsJson.size() <= 50000 &&
+             data.finalSummary is string && data.finalSummary.size() <= 25000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUserSettings(data, userId) {
+      return data.userId == userId &&
+             data.responseStyle is string && data.responseStyle in ['balanced', 'friendly', 'technical', 'academic'] &&
+             data.conciseness is string && data.conciseness in ['concise', 'detailed', 'comprehensive'] &&
+             data.language is string && data.language.size() >= 2 && data.language.size() <= 40 &&
+             data.customInstructions is string && data.customInstructions.size() <= 2000 &&
+             data.memoryEnabled is bool &&
+             data.webKnowledgeEnabled is bool &&
+             data.citationsEnabled is bool &&
+             data.confirmActionsEnabled is bool &&
+             data.animationsEnabled is bool &&
+             data.fontScale is number && data.fontScale >= 0.8 && data.fontScale <= 1.4 &&
+             data.compactChatLayout is bool &&
+             data.activeModelId is string && data.activeModelId.size() <= 200 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- COLLECTION RULES ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'photoUrl', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /conversations/{conversationId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(conversationId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(conversationId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'archived', 'pinned', 'lastMessagePreview', 'messageCount', 'modelUsed', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'archived', 'pinned', 'lastMessagePreview', 'messageCount', 'modelUsed', 'createdAt', 'updatedAt']) &&
+                         isValidConversation(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(conversationId) &&
+                         isValidConversation(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'archived', 'pinned', 'lastMessagePreview', 'messageCount', 'modelUsed', 'updatedAt']);
+
+        match /messages/{messageId} {
+          allow list: if isOwner(userId) && isValidId(conversationId);
+          allow get, delete: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(conversationId) &&
+                           isValidId(messageId) &&
+                           incoming().keys().hasAll(['userId', 'conversationId', 'role', 'content', 'engineMode', 'citationsJson', 'attachmentsJson', 'agentRunId', 'errorFlag', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'conversationId', 'role', 'content', 'engineMode', 'citationsJson', 'attachmentsJson', 'agentRunId', 'errorFlag', 'createdAt', 'updatedAt']) &&
+                           isValidMessage(incoming(), userId, conversationId);
+
+          allow update: if isOwner(userId) &&
+                           isValidId(conversationId) &&
+                           isValidId(messageId) &&
+                           isValidMessage(incoming(), userId, conversationId) &&
+                           incoming().userId == existing().userId &&
+                           incoming().conversationId == existing().conversationId &&
+                           incoming().createdAt == existing().createdAt &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['content', 'engineMode', 'citationsJson', 'attachmentsJson', 'agentRunId', 'errorFlag', 'updatedAt']);
+        }
+      }
+
+      match /memories/{memoryId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(memoryId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(memoryId) &&
+                         incoming().keys().hasAll(['userId', 'type', 'content', 'keywords', 'sourceConversationId', 'approvedByUser', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'type', 'content', 'keywords', 'sourceConversationId', 'approvedByUser', 'createdAt', 'updatedAt']) &&
+                         isValidMemory(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(memoryId) &&
+                         isValidMemory(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['type', 'content', 'keywords', 'approvedByUser', 'updatedAt']);
+      }
+
+      match /notes/{noteId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(noteId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(noteId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'content', 'tags', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'content', 'tags', 'createdAt', 'updatedAt']) &&
+                         isValidNote(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(noteId) &&
+                         isValidNote(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'tags', 'updatedAt']);
+      }
+
+      match /agent_runs/{runId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(runId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(runId) &&
+                         incoming().keys().hasAll(['userId', 'goal', 'status', 'stepsJson', 'finalSummary', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'goal', 'status', 'stepsJson', 'finalSummary', 'createdAt', 'updatedAt']) &&
+                         isValidAgentRun(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(runId) &&
+                         !(existing().status in ['completed', 'failed', 'cancelled']) &&
+                         isValidAgentRun(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'stepsJson', 'finalSummary', 'updatedAt']);
+      }
+
+      match /preferences/{prefId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(prefId);
+
+        allow create: if isOwner(userId) &&
+                         prefId == 'settings' &&
+                         incoming().keys().hasAll([
+                           'userId', 'responseStyle', 'conciseness', 'language', 'customInstructions',
+                           'memoryEnabled', 'webKnowledgeEnabled', 'citationsEnabled', 'confirmActionsEnabled',
+                           'animationsEnabled', 'fontScale', 'compactChatLayout', 'activeModelId', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'responseStyle', 'conciseness', 'language', 'customInstructions',
+                           'memoryEnabled', 'webKnowledgeEnabled', 'citationsEnabled', 'confirmActionsEnabled',
+                           'animationsEnabled', 'fontScale', 'compactChatLayout', 'activeModelId', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidUserSettings(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         prefId == 'settings' &&
+                         isValidUserSettings(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'responseStyle', 'conciseness', 'language', 'customInstructions',
+                           'memoryEnabled', 'webKnowledgeEnabled', 'citationsEnabled', 'confirmActionsEnabled',
+                           'animationsEnabled', 'fontScale', 'compactChatLayout', 'activeModelId', 'updatedAt'
+                         ]);
+      }
+    }
+  }
+}

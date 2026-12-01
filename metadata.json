@@ -1,0 +1,8 @@
+{
+  "name": "Jasper",
+  "description": "Autonomous, intelligent personal AI assistant with optional local on-device AI models, free public knowledge retrieval, smart agent planning, and persistent memory.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

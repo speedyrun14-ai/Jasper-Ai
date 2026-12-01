@@ -1,0 +1,156 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile isolated to the owning Google account.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching path userId" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "email": { "type": "string", "description": "Optional verified email" },
+        "photoUrl": { "type": "string", "description": "Optional Google avatar URL" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "ConversationRecord": {
+      "title": "ConversationRecord",
+      "description": "Isolated conversation metadata owned by a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "archived": { "type": "boolean" },
+        "pinned": { "type": "boolean" },
+        "lastMessagePreview": { "type": "string" },
+        "messageCount": { "type": "integer" },
+        "modelUsed": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "archived", "pinned", "lastMessagePreview", "messageCount", "modelUsed", "createdAt", "updatedAt"]
+    },
+    "MessageRecord": {
+      "title": "MessageRecord",
+      "description": "Chat message belonging to a user's conversation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "conversationId": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "assistant", "system"] },
+        "content": { "type": "string" },
+        "engineMode": { "type": "string" },
+        "citationsJson": { "type": "string" },
+        "attachmentsJson": { "type": "string" },
+        "agentRunId": { "type": "string" },
+        "errorFlag": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "conversationId", "role", "content", "engineMode", "citationsJson", "attachmentsJson", "agentRunId", "errorFlag", "createdAt", "updatedAt"]
+    },
+    "MemoryRecord": {
+      "title": "MemoryRecord",
+      "description": "User-approved persistent personal memory.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["preference", "communication", "fact", "project", "summary", "context"] },
+        "content": { "type": "string" },
+        "keywords": { "type": "string" },
+        "sourceConversationId": { "type": "string" },
+        "approvedByUser": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "type", "content", "keywords", "sourceConversationId", "approvedByUser", "createdAt", "updatedAt"]
+    },
+    "NoteRecord": {
+      "title": "NoteRecord",
+      "description": "User note created directly or via Jasper notes tool.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "tags": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "content", "tags", "createdAt", "updatedAt"]
+    },
+    "AgentRunRecord": {
+      "title": "AgentRunRecord",
+      "description": "Auditable multi-step agent execution history.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "goal": { "type": "string" },
+        "status": { "type": "string", "enum": ["planning", "running", "awaiting_permission", "completed", "failed", "cancelled"] },
+        "stepsJson": { "type": "string" },
+        "finalSummary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "goal", "status", "stepsJson", "finalSummary", "createdAt", "updatedAt"]
+    },
+    "UserSettingsRecord": {
+      "title": "UserSettingsRecord",
+      "description": "Per-user synced personalization, intelligence, knowledge, agent, and appearance settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "responseStyle": { "type": "string", "enum": ["balanced", "friendly", "technical", "academic"] },
+        "conciseness": { "type": "string", "enum": ["concise", "detailed", "comprehensive"] },
+        "language": { "type": "string" },
+        "customInstructions": { "type": "string" },
+        "memoryEnabled": { "type": "boolean" },
+        "webKnowledgeEnabled": { "type": "boolean" },
+        "citationsEnabled": { "type": "boolean" },
+        "confirmActionsEnabled": { "type": "boolean" },
+        "animationsEnabled": { "type": "boolean" },
+        "fontScale": { "type": "number" },
+        "compactChatLayout": { "type": "boolean" },
+        "activeModelId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "responseStyle", "conciseness", "language", "customInstructions",
+        "memoryEnabled", "webKnowledgeEnabled", "citationsEnabled", "confirmActionsEnabled",
+        "animationsEnabled", "fontScale", "compactChatLayout", "activeModelId", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile document"
+    },
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/ConversationRecord" },
+      "description": "User-isolated chat conversations"
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/MessageRecord" },
+      "description": "Messages within a user-isolated conversation"
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryRecord" },
+      "description": "User-isolated personal memories"
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/NoteRecord" },
+      "description": "User-isolated notes"
+    },
+    "/users/{userId}/agent_runs/{runId}": {
+      "schema": { "$ref": "#/entities/AgentRunRecord" },
+      "description": "User-isolated agent execution history"
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/UserSettingsRecord" },
+      "description": "User-isolated preference document"
+    }
+  }
+}
