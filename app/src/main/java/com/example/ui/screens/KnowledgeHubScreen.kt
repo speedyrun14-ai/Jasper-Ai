@@ -75,9 +75,12 @@ import com.example.data.local.SavedDocumentEntity
 import com.example.data.remote.KnowledgeItem
 import com.example.ui.components.JasperSkeletonCard
 import com.example.ui.components.OfflineStatusBanner
+import com.example.ui.theme.JasperAccent
 import com.example.ui.theme.JasperBackground
 import com.example.ui.theme.JasperError
+import com.example.ui.theme.JasperOnPrimary
 import com.example.ui.theme.JasperOutline
+import com.example.ui.theme.JasperOutlineVariant
 import com.example.ui.theme.JasperPrimary
 import com.example.ui.theme.JasperPrimaryContainer
 import com.example.ui.theme.JasperSecondary
@@ -170,7 +173,7 @@ fun KnowledgeHubScreen(
                         showNoteEditor = true
                     },
                     containerColor = JasperPrimary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    contentColor = JasperOnPrimary,
                     modifier = Modifier.testTag("create_note_fab")
                 ) {
                     Icon(Icons.Outlined.Add, contentDescription = "New note")
@@ -187,7 +190,7 @@ fun KnowledgeHubScreen(
             TabRow(
                 selectedTabIndex = selectedTab,
                 containerColor = JasperSurface,
-                contentColor = JasperPrimary
+                contentColor = JasperAccent
             ) {
                 Tab(
                     selected = selectedTab == 0,
@@ -319,7 +322,7 @@ private fun DocumentsTabContent(
                             modifier = Modifier.size(52.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Outlined.Description, contentDescription = null, tint = JasperPrimary)
+                                Icon(Icons.Outlined.Description, contentDescription = null, tint = JasperAccent)
                             }
                         }
                         Spacer(Modifier.height(14.dp))
@@ -333,7 +336,10 @@ private fun DocumentsTabContent(
                         Spacer(Modifier.height(16.dp))
                         Button(
                             onClick = onUploadClick,
-                            colors = ButtonDefaults.buttonColors(containerColor = JasperPrimary),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = JasperPrimary,
+                                contentColor = JasperOnPrimary
+                            ),
                             modifier = Modifier.testTag("empty_upload_document_button")
                         ) {
                             Icon(Icons.Outlined.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -366,7 +372,7 @@ private fun DocumentsTabContent(
                                 Icon(
                                     Icons.Outlined.Description,
                                     contentDescription = null,
-                                    tint = JasperPrimary,
+                                    tint = JasperAccent,
                                     modifier = Modifier.size(22.dp)
                                 )
                                 Spacer(Modifier.width(10.dp))
@@ -409,7 +415,10 @@ private fun DocumentsTabContent(
                             }
                             Button(
                                 onClick = { onAskAbout(doc) },
-                                colors = ButtonDefaults.buttonColors(containerColor = JasperPrimary)
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = JasperPrimary,
+                                    contentColor = JasperOnPrimary
+                                )
                             ) {
                                 Icon(Icons.AutoMirrored.Outlined.Chat, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
@@ -454,7 +463,7 @@ private fun PublicSourcesTabContent(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Public, contentDescription = null, tint = JasperPrimary)
+                        Icon(Icons.Outlined.Public, contentDescription = null, tint = JasperAccent)
                         Spacer(Modifier.width(8.dp))
                         Text("Free Public Knowledge Explorer", style = MaterialTheme.typography.titleSmall)
                     }
@@ -485,7 +494,10 @@ private fun PublicSourcesTabContent(
                         Button(
                             onClick = { onSearch(query) },
                             enabled = query.isNotBlank() && !isSearching,
-                            colors = ButtonDefaults.buttonColors(containerColor = JasperPrimary),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = JasperPrimary,
+                                contentColor = JasperOnPrimary
+                            ),
                             modifier = Modifier
                                 .height(54.dp)
                                 .testTag("knowledge_search_button")
@@ -502,7 +514,7 @@ private fun PublicSourcesTabContent(
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
                                 color = JasperSurfaceVariant,
-                                border = BorderStroke(1.dp, JasperOutline),
+                                border = BorderStroke(1.dp, JasperOutlineVariant),
                                 modifier = Modifier.clickable {
                                     query = topic
                                     onSearch(topic)
@@ -511,7 +523,7 @@ private fun PublicSourcesTabContent(
                                 Text(
                                     text = topic,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = JasperPrimary,
+                                    color = JasperAccent,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                 )
                             }
@@ -631,7 +643,7 @@ private fun PublicSourcesTabContent(
                         Text(
                             "${cached.source} • ${cached.title}",
                             style = MaterialTheme.typography.labelLarge,
-                            color = JasperPrimary
+                            color = JasperAccent
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
@@ -702,7 +714,7 @@ private fun NotesTabContent(
                         Icon(
                             Icons.Outlined.NoteAlt,
                             contentDescription = null,
-                            tint = JasperPrimary,
+                            tint = JasperAccent,
                             modifier = Modifier.size(36.dp)
                         )
                         Spacer(Modifier.height(10.dp))
@@ -792,7 +804,7 @@ private fun DocumentPreviewDialog(
                 Text(
                     "${doc.wordCount} words • ${doc.pageCount} page(s) • ${doc.mimeType}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = JasperPrimary
+                    color = JasperAccent
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
@@ -804,7 +816,10 @@ private fun DocumentPreviewDialog(
         confirmButton = {
             Button(
                 onClick = onAskJasper,
-                colors = ButtonDefaults.buttonColors(containerColor = JasperPrimary)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = JasperPrimary,
+                    contentColor = JasperOnPrimary
+                )
             ) {
                 Text("Ask Jasper")
             }
@@ -858,7 +873,10 @@ private fun NoteEditorDialog(
             Button(
                 onClick = { onSave(title, content, tags) },
                 enabled = content.isNotBlank() || title.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = JasperPrimary)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = JasperPrimary,
+                    contentColor = JasperOnPrimary
+                )
             ) {
                 Text("Save")
             }

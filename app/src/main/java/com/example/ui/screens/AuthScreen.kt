@@ -54,8 +54,11 @@ import com.example.R
 import com.example.auth.attemptAutoSignIn
 import com.example.auth.onGoogleSignInClicked
 import com.example.ui.components.ErrorRetryBanner
+import com.example.ui.theme.JasperAccent
 import com.example.ui.theme.JasperBackground
+import com.example.ui.theme.JasperOnPrimary
 import com.example.ui.theme.JasperOutline
+import com.example.ui.theme.JasperOutlineVariant
 import com.example.ui.theme.JasperPrimary
 import com.example.ui.theme.JasperSecondary
 import com.example.ui.theme.JasperSecondaryContainer
@@ -104,14 +107,21 @@ fun AuthScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Image(
-                painter = painterResource(id = R.drawable.ic_jasper_logo),
-                contentDescription = "Jasper Logo",
-                modifier = Modifier
-                    .size(80.dp)
-                    .clip(CircleShape),
-                contentScale = ContentScale.Crop
-            )
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.background,
+                border = BorderStroke(1.5.dp, JasperOutlineVariant),
+                modifier = Modifier.size(84.dp)
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_jasper_logo),
+                    contentDescription = "Jasper Logo",
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape),
+                    contentScale = ContentScale.Crop
+                )
+            }
             Spacer(Modifier.height(16.dp))
             Text(
                 text = "Welcome to Jasper",
@@ -211,7 +221,10 @@ fun AuthScreen(
                     )
                 },
                 enabled = !isLoading && !isAutoChecking,
-                colors = ButtonDefaults.buttonColors(containerColor = JasperPrimary),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = JasperPrimary,
+                    contentColor = JasperOnPrimary
+                ),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -221,7 +234,7 @@ fun AuthScreen(
                 if (isLoading || isAutoChecking) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = JasperOnPrimary,
                         strokeWidth = 2.dp
                     )
                     Spacer(Modifier.width(10.dp))
@@ -255,7 +268,7 @@ private fun AuthFeatureRow(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = JasperPrimary,
+            tint = JasperAccent,
             modifier = Modifier
                 .padding(top = 2.dp)
                 .size(20.dp)

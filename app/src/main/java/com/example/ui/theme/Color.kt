@@ -2,43 +2,47 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Permanent light editorial palette — calm, restrained slate teal & warm paper neutrals
-val JasperBackground = Color(0xFFFAFAF8)
-val JasperSurface = Color(0xFFFFFFFF)
-val JasperSurfaceVariant = Color(0xFFF2F4F2)
-val JasperSurfaceContainer = Color(0xFFEBEFEA)
-val JasperOutline = Color(0xFFDCE2DE)
-val JasperOutlineVariant = Color(0xFFE8ECE9)
+// Signature Obsidian, Crimson & Metallic Silver palette matched to the Jasper hexagon emblem
+val JasperBackground = Color(0xFF07070A)
+val JasperSurface = Color(0xFF101116)
+val JasperSurfaceVariant = Color(0xFF181A22)
+val JasperSurfaceContainer = Color(0xFF21242E)
+val JasperOutline = Color(0xFF282B36)
+val JasperOutlineVariant = Color(0xFF471620)
 
-val JasperPrimary = Color(0xFF1E5B63)
+// Rich Crimson for filled CTAs (buttons, FAB, progress bars) — 5.28:1 contrast with white
+val JasperPrimary = Color(0xFFD9162B)
 val JasperOnPrimary = Color(0xFFFFFFFF)
-val JasperPrimaryContainer = Color(0xFFD6ECEE)
-val JasperOnPrimaryContainer = Color(0xFF0C3237)
+val JasperPrimaryContainer = Color(0xFF360F17)
+val JasperOnPrimaryContainer = Color(0xFFFFD8DC)
 
-val JasperSecondary = Color(0xFF3D7A6E)
-val JasperOnSecondary = Color(0xFFFFFFFF)
-val JasperSecondaryContainer = Color(0xFFDCEEE9)
-val JasperOnSecondaryContainer = Color(0xFF143831)
+// Luminous Crimson highlight for interactive text, links & icons on dark obsidian/graphite surfaces
+val JasperAccent = Color(0xFFFF5263)
 
-val JasperTertiary = Color(0xFF4A6670)
-val JasperOnTertiary = Color(0xFFFFFFFF)
-val JasperTertiaryContainer = Color(0xFFDFEAEE)
-val JasperOnTertiaryContainer = Color(0xFF182C33)
+val JasperSecondary = Color(0xFFFF6B7A)
+val JasperOnSecondary = Color(0xFF24060B)
+val JasperSecondaryContainer = Color(0xFF2A1118)
+val JasperOnSecondaryContainer = Color(0xFFFFD6DA)
 
-val JasperTextPrimary = Color(0xFF141A19)
-val JasperTextSecondary = Color(0xFF525E5C)
-val JasperTextMuted = Color(0xFF727F7C)
+val JasperTertiary = Color(0xFFA8B0BE)
+val JasperOnTertiary = Color(0xFF111318)
+val JasperTertiaryContainer = Color(0xFF222630)
+val JasperOnTertiaryContainer = Color(0xFFE3E7EE)
 
-val JasperError = Color(0xFFB83A3A)
-val JasperOnError = Color(0xFFFFFFFF)
-val JasperErrorContainer = Color(0xFFFBE9E9)
-val JasperOnErrorContainer = Color(0xFF6B1818)
+val JasperTextPrimary = Color(0xFFF4F5F8)
+val JasperTextSecondary = Color(0xFFA7AEBC)
+val JasperTextMuted = Color(0xFF7D8594)
 
-val JasperSuccess = Color(0xFF2B6E4F)
-val JasperSuccessContainer = Color(0xFFE4F2EA)
-val JasperWarning = Color(0xFF9C6516)
-val JasperWarningContainer = Color(0xFFFAF0DC)
+val JasperError = Color(0xFFFF6B6B)
+val JasperOnError = Color(0xFF240507)
+val JasperErrorContainer = Color(0xFF2E1216)
+val JasperOnErrorContainer = Color(0xFFFFD5D5)
 
-val JasperCodeBackground = Color(0xFFF4F6F5)
-val JasperUserBubble = Color(0xFF1E5B63)
+val JasperSuccess = Color(0xFF4ADE80)
+val JasperSuccessContainer = Color(0xFF0E291A)
+val JasperWarning = Color(0xFFFBBF24)
+val JasperWarningContainer = Color(0xFF2C1F0A)
+
+val JasperCodeBackground = Color(0xFF0A0B0F)
+val JasperUserBubble = Color(0xFF9E1121)
 val JasperUserBubbleText = Color(0xFFFFFFFF)

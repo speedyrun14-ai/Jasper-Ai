@@ -43,9 +43,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.theme.JasperAccent
 import com.example.ui.theme.JasperCodeBackground
 import com.example.ui.theme.JasperOutline
-import com.example.ui.theme.JasperPrimary
+import com.example.ui.theme.JasperSurfaceContainer
 import com.example.ui.theme.JasperSurfaceVariant
 import com.example.ui.theme.JasperTextMuted
 import com.example.ui.theme.JetBrainsMonoFontFamily
@@ -106,7 +107,7 @@ fun MarkdownText(
                             modifier = Modifier
                                 .width(3.dp)
                                 .height(20.dp)
-                                .background(JasperPrimary, RoundedCornerShape(2.dp))
+                                .background(JasperAccent, RoundedCornerShape(2.dp))
                         )
                         Spacer(Modifier.width(10.dp))
                         Text(
@@ -124,7 +125,7 @@ fun MarkdownText(
                         Text(
                             text = "•",
                             style = MaterialTheme.typography.bodyLarge,
-                            color = JasperPrimary,
+                            color = JasperAccent,
                             modifier = Modifier.padding(start = 4.dp, end = 8.dp)
                         )
                         Text(
@@ -143,7 +144,7 @@ fun MarkdownText(
                         Text(
                             text = "${block.number}.",
                             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                            color = JasperPrimary,
+                            color = JasperAccent,
                             modifier = Modifier.padding(start = 2.dp, end = 8.dp)
                         )
                         Text(
@@ -212,7 +213,7 @@ private fun MarkdownCodeBlock(language: String, code: String) {
                     Icon(
                         imageVector = if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy,
                         contentDescription = "Copy code",
-                        tint = if (copied) JasperPrimary else JasperTextMuted,
+                        tint = if (copied) JasperAccent else JasperTextMuted,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -403,7 +404,7 @@ private fun parseInline(text: String): AnnotatedString = buildAnnotatedString {
                         SpanStyle(
                             fontFamily = JetBrainsMonoFontFamily,
                             fontSize = 13.sp,
-                            background = JasperSurfaceVariant
+                            background = JasperSurfaceContainer
                         )
                     ) {
                         append(" ${text.substring(idx + 1, end)} ")

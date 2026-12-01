@@ -3,12 +3,12 @@ package com.example.ui.theme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 
-private val JasperLightColorScheme = lightColorScheme(
-    primary = JasperPrimary,
+private val JasperObsidianColorScheme = darkColorScheme(
+    primary = JasperAccent,
     onPrimary = JasperOnPrimary,
     primaryContainer = JasperPrimaryContainer,
     onPrimaryContainer = JasperOnPrimaryContainer,
@@ -26,7 +26,8 @@ private val JasperLightColorScheme = lightColorScheme(
     onSurface = JasperTextPrimary,
     surfaceVariant = JasperSurfaceVariant,
     onSurfaceVariant = JasperTextSecondary,
-    surfaceContainerLow = JasperBackground,
+    surfaceContainerLowest = JasperBackground,
+    surfaceContainerLow = JasperSurface,
     surfaceContainer = JasperSurfaceVariant,
     surfaceContainerHigh = JasperSurfaceContainer,
     outline = JasperOutline,
@@ -46,8 +47,8 @@ private val JasperShapes = Shapes(
 )
 
 /**
- * Jasper always enforces its calm, permanent light editorial theme.
- * No dark-mode override or dynamic purple fallback is permitted.
+ * Jasper enforces its signature Obsidian, Crimson, and Metallic Silver dark theme
+ * derived directly from the Jasper geometric emblem.
  */
 @Composable
 fun JasperTheme(
@@ -55,7 +56,7 @@ fun JasperTheme(
     content: @Composable () -> Unit
 ) {
     MaterialTheme(
-        colorScheme = JasperLightColorScheme,
+        colorScheme = JasperObsidianColorScheme,
         typography = jasperTypography(fontScale),
         shapes = JasperShapes,
         content = content

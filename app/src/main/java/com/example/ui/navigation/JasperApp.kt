@@ -68,6 +68,7 @@ import com.example.ui.screens.KnowledgeHubScreen
 import com.example.ui.screens.ModelsScreen
 import com.example.ui.screens.OnboardingScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.theme.JasperAccent
 import com.example.ui.theme.JasperBackground
 import com.example.ui.theme.JasperPrimary
 import com.example.ui.theme.JasperPrimaryContainer
@@ -303,8 +304,8 @@ private fun AuthenticatedJasperShell(
                                 },
                                 label = { Text(dest.label) },
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = JasperPrimary,
-                                    selectedTextColor = JasperPrimary,
+                                    selectedIconColor = JasperAccent,
+                                    selectedTextColor = JasperAccent,
                                     indicatorColor = JasperPrimaryContainer,
                                     unselectedIconColor = JasperTextSecondary,
                                     unselectedTextColor = JasperTextSecondary
@@ -339,8 +340,8 @@ private fun AuthenticatedJasperShell(
                                 },
                                 label = { Text(dest.label) },
                                 colors = NavigationRailItemDefaults.colors(
-                                    selectedIconColor = JasperPrimary,
-                                    selectedTextColor = JasperPrimary,
+                                    selectedIconColor = JasperAccent,
+                                    selectedTextColor = JasperAccent,
                                     indicatorColor = JasperPrimaryContainer,
                                     unselectedIconColor = JasperTextSecondary,
                                     unselectedTextColor = JasperTextSecondary

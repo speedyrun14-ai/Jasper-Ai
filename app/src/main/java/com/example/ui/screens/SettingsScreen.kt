@@ -34,8 +34,8 @@ import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Replay
@@ -83,8 +83,10 @@ import com.example.data.model.MemoryType
 import com.example.data.model.ResponseStyle
 import com.example.data.model.UserSettingsRecord
 import com.example.intelligence.ToolDescriptor
+import com.example.ui.theme.JasperAccent
 import com.example.ui.theme.JasperBackground
 import com.example.ui.theme.JasperError
+import com.example.ui.theme.JasperOnPrimary
 import com.example.ui.theme.JasperOutline
 import com.example.ui.theme.JasperPrimary
 import com.example.ui.theme.JasperSecondary
@@ -156,7 +158,8 @@ fun SettingsScreen(
             LazyColumn(
                 modifier = Modifier
                     .widthIn(max = 680.dp)
-                    .fillMaxSize(),
+                    .fillMaxSize()
+                    .testTag("settings_list"),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
@@ -343,7 +346,7 @@ fun SettingsScreen(
                     }
                 }
 
-                // Appearance Section (Permanent Light Editorial Theme — No dark mode toggle)
+                // Appearance Section (Obsidian & Crimson Signature Theme)
                 item {
                     SettingsSectionCard(title = "Appearance & Accessibility") {
                         Row(
@@ -352,12 +355,12 @@ fun SettingsScreen(
                                 .padding(vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Outlined.LightMode, contentDescription = null, tint = JasperPrimary)
+                            Icon(Icons.Outlined.Palette, contentDescription = null, tint = JasperAccent)
                             Spacer(Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("Theme Palette", style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    "Permanent Editorial Light Theme (warm paper & slate teal)",
+                                    "Obsidian & Crimson Signature Theme",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = JasperTextSecondary
                                 )
@@ -367,7 +370,7 @@ fun SettingsScreen(
                                 color = JasperSecondaryContainer
                             ) {
                                 Text(
-                                    "Light",
+                                    "Obsidian",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = JasperSecondary,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -401,7 +404,7 @@ fun SettingsScreen(
                                 Text(
                                     "${(sliderScale * 100).roundToInt()}%",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = JasperPrimary
+                                    color = JasperAccent
                                 )
                             }
                             Slider(
@@ -494,7 +497,10 @@ fun SettingsScreen(
                         )
                         showCustomInstructions = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = JasperPrimary)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = JasperPrimary,
+                        contentColor = JasperOnPrimary
+                    )
                 ) {
                     Text("Save")
                 }
@@ -536,7 +542,7 @@ fun SettingsScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(10.dp)) {
-                                Text("${tool.name} (${tool.category})", style = MaterialTheme.typography.labelLarge, color = JasperPrimary)
+                                Text("${tool.name} (${tool.category})", style = MaterialTheme.typography.labelLarge, color = JasperAccent)
                                 Text(tool.description, style = MaterialTheme.typography.bodySmall)
                                 Text(
                                     "Network: ${if (tool.requiresNetwork) "Required" else "Offline"} • Confirm: ${if (tool.requiresUserConfirmation) "Yes" else "Auto"}",
@@ -713,7 +719,10 @@ private fun MemoryManagerDialog(
                             newMemoryText = ""
                         },
                         enabled = newMemoryText.isNotBlank() && memoryEnabled,
-                        colors = ButtonDefaults.buttonColors(containerColor = JasperPrimary)
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = JasperPrimary,
+                            contentColor = JasperOnPrimary
+                        )
                     ) {
                         Icon(Icons.Outlined.Add, contentDescription = "Save memory")
                     }
@@ -746,7 +755,7 @@ private fun MemoryManagerDialog(
                                         Text(
                                             MemoryType.fromWire(mem.type).label,
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = JasperPrimary
+                                            color = JasperAccent
                                         )
                                         Text(mem.content, style = MaterialTheme.typography.bodySmall)
                                     }
@@ -795,7 +804,7 @@ private fun SettingsSectionCard(
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelMedium,
-                color = JasperPrimary
+                color = JasperAccent
             )
             Spacer(Modifier.height(10.dp))
             content()
@@ -823,7 +832,7 @@ private fun SettingsNavigationRow(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (isDestructive) JasperError else JasperPrimary
+            tint = if (isDestructive) JasperError else JasperAccent
         )
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {

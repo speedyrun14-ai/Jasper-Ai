@@ -109,9 +109,13 @@ import com.example.ui.components.ErrorRetryBanner
 import com.example.ui.components.JasperTypingDots
 import com.example.ui.components.MarkdownText
 import com.example.ui.components.OfflineStatusBanner
+import com.example.ui.theme.JasperAccent
 import com.example.ui.theme.JasperBackground
 import com.example.ui.theme.JasperError
+import com.example.ui.theme.JasperOnError
+import com.example.ui.theme.JasperOnPrimary
 import com.example.ui.theme.JasperOutline
+import com.example.ui.theme.JasperOutlineVariant
 import com.example.ui.theme.JasperPrimary
 import com.example.ui.theme.JasperPrimaryContainer
 import com.example.ui.theme.JasperSecondary
@@ -489,7 +493,11 @@ private fun ConversationHistoryPanel(
 
         Spacer(Modifier.height(8.dp))
 
-        TabRow(selectedTabIndex = tabIndex, containerColor = JasperSurface) {
+        TabRow(
+            selectedTabIndex = tabIndex,
+            containerColor = JasperSurface,
+            contentColor = JasperAccent
+        ) {
             Tab(selected = tabIndex == 0, onClick = { tabIndex = 0 }, text = { Text("Active") })
             Tab(selected = tabIndex == 1, onClick = { tabIndex = 1 }, text = { Text("Archived") })
         }
@@ -561,7 +569,7 @@ private fun ConversationRowItem(
                         Icon(
                             Icons.Outlined.PushPin,
                             contentDescription = "Pinned",
-                            tint = JasperPrimary,
+                            tint = JasperAccent,
                             modifier = Modifier.size(14.dp)
                         )
                         Spacer(Modifier.width(4.dp))
@@ -644,13 +652,21 @@ private fun ChatMessageArea(
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_jasper_logo),
-                    contentDescription = "Jasper assistant",
-                    modifier = Modifier
-                        .size(64.dp)
-                        .clip(CircleShape)
-                )
+                Surface(
+                    shape = CircleShape,
+                    color = JasperBackground,
+                    border = BorderStroke(1.5.dp, JasperOutlineVariant),
+                    modifier = Modifier.size(70.dp)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_jasper_logo),
+                        contentDescription = "Jasper assistant",
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape),
+                        contentScale = ContentScale.Crop
+                    )
+                }
                 Spacer(Modifier.height(14.dp))
                 Text(
                     text = "How can I help today?",
@@ -671,13 +687,13 @@ private fun ChatMessageArea(
                         Surface(
                             shape = RoundedCornerShape(14.dp),
                             color = JasperSurface,
-                            border = BorderStroke(1.dp, JasperOutline),
+                            border = BorderStroke(1.dp, JasperOutlineVariant),
                             modifier = Modifier.clickable { onStarterClick(prompt) }
                         ) {
                             Text(
                                 text = prompt,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = JasperPrimary,
+                                color = JasperAccent,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                             )
                         }
@@ -950,7 +966,7 @@ private fun ChatComposerBar(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Editing message", style = MaterialTheme.typography.labelMedium, color = JasperPrimary)
+                    Text("Editing message", style = MaterialTheme.typography.labelMedium, color = JasperAccent)
                     IconButton(onClick = {
                         text = ""
                         onCancelEdit()
@@ -1013,7 +1029,10 @@ private fun ChatComposerBar(
                 if (isGenerating) {
                     FilledIconButton(
                         onClick = onStop,
-                        colors = IconButtonDefaults.filledIconButtonColors(containerColor = JasperError),
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = JasperError,
+                            contentColor = JasperOnError
+                        ),
                         modifier = Modifier
                             .size(48.dp)
                             .testTag("stop_generation_button")
@@ -1028,7 +1047,10 @@ private fun ChatComposerBar(
                             onSend(toSend)
                         },
                         enabled = text.isNotBlank() || pendingAttachments.isNotEmpty(),
-                        colors = IconButtonDefaults.filledIconButtonColors(containerColor = JasperPrimary),
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = JasperPrimary,
+                            contentColor = JasperOnPrimary
+                        ),
                         modifier = Modifier
                             .size(48.dp)
                             .testTag("send_message_button")

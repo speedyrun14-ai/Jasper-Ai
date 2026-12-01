@@ -2,10 +2,12 @@ package com.example
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.core.DeviceCapabilityChecker
@@ -238,7 +240,7 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `settings screen shows memory manager and permanent light theme`() {
+    fun `settings screen shows memory manager and obsidian crimson theme`() {
         composeRule.setContent {
             JasperTheme {
                 SettingsScreen(
@@ -265,8 +267,10 @@ class ExampleRobolectricTest {
             }
         }
         composeRule.onNodeWithText("Ada Lovelace").assertIsDisplayed()
-        composeRule.onNodeWithTag("open_memory_manager").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("sign_out_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("open_memory_manager").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_list").performScrollToNode(hasText("Obsidian & Crimson Signature Theme"))
+        composeRule.onNodeWithText("Obsidian & Crimson Signature Theme").assertIsDisplayed()
     }
 
     @Test

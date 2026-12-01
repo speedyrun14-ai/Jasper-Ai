@@ -60,8 +60,10 @@ import com.example.data.local.DownloadedModelEntity
 import com.example.intelligence.CatalogModelSpec
 import com.example.intelligence.ModelDownloadProgress
 import com.example.ui.components.OfflineStatusBanner
+import com.example.ui.theme.JasperAccent
 import com.example.ui.theme.JasperBackground
 import com.example.ui.theme.JasperError
+import com.example.ui.theme.JasperOnPrimary
 import com.example.ui.theme.JasperOutline
 import com.example.ui.theme.JasperPrimary
 import com.example.ui.theme.JasperPrimaryContainer
@@ -70,7 +72,6 @@ import com.example.ui.theme.JasperSecondaryContainer
 import com.example.ui.theme.JasperSuccess
 import com.example.ui.theme.JasperSuccessContainer
 import com.example.ui.theme.JasperSurface
-import com.example.ui.theme.JasperSurfaceVariant
 import com.example.ui.theme.JasperTextMuted
 import com.example.ui.theme.JasperTextSecondary
 import com.example.ui.theme.JasperWarning
@@ -341,7 +342,7 @@ fun ModelsScreen(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(Icons.Outlined.Memory, contentDescription = null, tint = JasperPrimary, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Outlined.Memory, contentDescription = null, tint = JasperAccent, modifier = Modifier.size(18.dp))
                                             Spacer(Modifier.width(6.dp))
                                             Text(model.displayName, style = MaterialTheme.typography.titleSmall)
                                         }
@@ -391,7 +392,10 @@ fun ModelsScreen(
                                         Button(
                                             onClick = { onActivateModel(model.modelId) },
                                             enabled = capabilities.supportsMediaPipeLocalLlm,
-                                            colors = ButtonDefaults.buttonColors(containerColor = JasperPrimary)
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = JasperPrimary,
+                                                contentColor = JasperOnPrimary
+                                            )
                                         ) {
                                             Text("Activate")
                                         }
@@ -444,7 +448,7 @@ fun ModelsScreen(
                                         Text(
                                             "HF Live",
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = JasperPrimary,
+                                            color = JasperAccent,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                         )
                                     }
@@ -466,7 +470,10 @@ fun ModelsScreen(
                             Button(
                                 onClick = { onDownloadModel(spec) },
                                 enabled = !alreadyDownloaded && downloadProgress == null && fit.canDownload && isOnline,
-                                colors = ButtonDefaults.buttonColors(containerColor = JasperPrimary),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = JasperPrimary,
+                                    contentColor = JasperOnPrimary
+                                ),
                                 modifier = Modifier.testTag("download_model_${spec.modelId}")
                             ) {
                                 Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))

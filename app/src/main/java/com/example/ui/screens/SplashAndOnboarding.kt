@@ -81,11 +81,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.theme.JasperAccent
 import com.example.ui.theme.JasperBackground
+import com.example.ui.theme.JasperOnPrimary
 import com.example.ui.theme.JasperOutline
+import com.example.ui.theme.JasperOutlineVariant
 import com.example.ui.theme.JasperPrimary
 import com.example.ui.theme.JasperPrimaryContainer
 import com.example.ui.theme.JasperSecondary
+import com.example.ui.theme.JasperSurface
 import com.example.ui.theme.JasperSurfaceVariant
 import com.example.ui.theme.JasperTextSecondary
 import kotlinx.coroutines.delay
@@ -449,15 +453,66 @@ fun OnboardingScreen(
 
             Spacer(Modifier.height(12.dp))
 
-            Image(
-                painter = painterResource(id = R.drawable.img_jasper_welcome_1796131617028),
-                contentDescription = "Jasper editorial illustration",
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = Color(0xFF060609),
+                border = BorderStroke(1.dp, JasperOutlineVariant),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 110.dp, max = 165.dp)
-                    .clip(RoundedCornerShape(18.dp)),
-                contentScale = ContentScale.Crop
-            )
+                    .heightIn(min = 116.dp, max = 148.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(
+                                    CrimsonBright.copy(alpha = 0.20f),
+                                    CrimsonDeep.copy(alpha = 0.08f),
+                                    Color.Transparent
+                                ),
+                                radius = 520f
+                            )
+                        )
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = ObsidianCore,
+                            border = BorderStroke(1.5.dp, CrimsonBright.copy(alpha = 0.65f)),
+                            modifier = Modifier.size(72.dp)
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.ic_jasper_logo),
+                                contentDescription = "Jasper emblem",
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(CircleShape),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "OBSIDIAN HYBRID ENGINE",
+                                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp),
+                                color = JasperAccent
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = "Private on-device intelligence, verifiable tools, and open knowledge.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFFD9DCE3)
+                            )
+                        }
+                    }
+                }
+            }
 
             Spacer(Modifier.height(16.dp))
 
@@ -470,7 +525,7 @@ fun OnboardingScreen(
                 val page = pages[pageIdx]
                 Surface(
                     shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surface,
+                    color = JasperSurface,
                     border = BorderStroke(1.dp, JasperOutline),
                     modifier = Modifier.fillMaxSize()
                 ) {
@@ -485,13 +540,14 @@ fun OnboardingScreen(
                         Surface(
                             shape = CircleShape,
                             color = JasperPrimaryContainer,
-                            modifier = Modifier.size(52.dp)
+                            border = BorderStroke(1.dp, JasperOutlineVariant),
+                            modifier = Modifier.size(54.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = page.icon,
                                     contentDescription = null,
-                                    tint = JasperPrimary,
+                                    tint = JasperAccent,
                                     modifier = Modifier.size(26.dp)
                                 )
                             }
@@ -548,7 +604,10 @@ fun OnboardingScreen(
                 ) {
                     Button(
                         onClick = onComplete,
-                        colors = ButtonDefaults.buttonColors(containerColor = JasperPrimary),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = JasperPrimary,
+                            contentColor = JasperOnPrimary
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp)
@@ -561,6 +620,8 @@ fun OnboardingScreen(
                             onComplete()
                             onOpenModelsAfterOnboarding()
                         },
+                        border = BorderStroke(1.dp, JasperOutlineVariant),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = JasperAccent),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
@@ -574,7 +635,10 @@ fun OnboardingScreen(
                     onClick = {
                         scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = JasperPrimary),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = JasperPrimary,
+                        contentColor = JasperOnPrimary
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp)

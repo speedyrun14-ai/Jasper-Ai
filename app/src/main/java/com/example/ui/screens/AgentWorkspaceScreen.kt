@@ -62,9 +62,12 @@ import com.example.data.model.AgentStep
 import com.example.ui.components.CitationChipsRow
 import com.example.ui.components.MarkdownText
 import com.example.ui.components.OfflineStatusBanner
+import com.example.ui.theme.JasperAccent
 import com.example.ui.theme.JasperBackground
 import com.example.ui.theme.JasperError
+import com.example.ui.theme.JasperOnPrimary
 import com.example.ui.theme.JasperOutline
+import com.example.ui.theme.JasperOutlineVariant
 import com.example.ui.theme.JasperPrimary
 import com.example.ui.theme.JasperSecondary
 import com.example.ui.theme.JasperSecondaryContainer
@@ -177,12 +180,13 @@ fun AgentWorkspaceScreen(
                                 Surface(
                                     shape = RoundedCornerShape(10.dp),
                                     color = JasperSurfaceVariant,
+                                    border = BorderStroke(1.dp, JasperOutlineVariant),
                                     modifier = Modifier.clickable { goalInput = tpl }
                                 ) {
                                     Text(
                                         text = tpl,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = JasperPrimary,
+                                        color = JasperAccent,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                     )
                                 }
@@ -193,7 +197,10 @@ fun AgentWorkspaceScreen(
                             Button(
                                 onClick = { onStartTask(goalInput, saveToNote) },
                                 enabled = !isRunning && goalInput.isNotBlank(),
-                                colors = ButtonDefaults.buttonColors(containerColor = JasperPrimary),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = JasperPrimary,
+                                    contentColor = JasperOnPrimary
+                                ),
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(48.dp)
@@ -309,7 +316,7 @@ fun AgentWorkspaceScreen(
                                 Text(
                                     text = run.status.uppercase(),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = JasperPrimary
+                                    color = JasperAccent
                                 )
                             }
                             Spacer(Modifier.height(4.dp))
@@ -332,7 +339,7 @@ fun AgentWorkspaceScreen(
     if (pendingPermission != null) {
         AlertDialog(
             onDismissRequest = { onRespondPermission(false) },
-            icon = { Icon(Icons.Outlined.Lock, contentDescription = null, tint = JasperPrimary) },
+            icon = { Icon(Icons.Outlined.Lock, contentDescription = null, tint = JasperAccent) },
             title = { Text("Permission Required: ${pendingPermission.title}") },
             text = {
                 Text(
@@ -342,7 +349,10 @@ fun AgentWorkspaceScreen(
             confirmButton = {
                 Button(
                     onClick = { onRespondPermission(true) },
-                    colors = ButtonDefaults.buttonColors(containerColor = JasperPrimary)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = JasperPrimary,
+                        contentColor = JasperOnPrimary
+                    )
                 ) {
                     Text("Allow Action")
                 }
@@ -367,7 +377,7 @@ private fun AgentTimelineStepRow(step: AgentStep, isLast: Boolean) {
                 contentAlignment = Alignment.Center
             ) {
                 when (step.status) {
-                    "running" -> CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = JasperPrimary)
+                    "running" -> CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = JasperAccent)
                     "completed" -> Icon(Icons.Outlined.CheckCircle, null, tint = JasperSuccess, modifier = Modifier.size(18.dp))
                     "failed" -> Icon(Icons.Outlined.ErrorOutline, null, tint = JasperError, modifier = Modifier.size(18.dp))
                     "cancelled" -> Icon(Icons.Outlined.Cancel, null, tint = JasperTextMuted, modifier = Modifier.size(18.dp))

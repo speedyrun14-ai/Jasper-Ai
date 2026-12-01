@@ -49,10 +49,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.AttachmentInfo
 import com.example.data.model.Citation
+import com.example.ui.theme.JasperAccent
 import com.example.ui.theme.JasperError
 import com.example.ui.theme.JasperErrorContainer
 import com.example.ui.theme.JasperOutline
-import com.example.ui.theme.JasperPrimary
 import com.example.ui.theme.JasperPrimaryContainer
 import com.example.ui.theme.JasperSurfaceVariant
 import com.example.ui.theme.JasperWarning
@@ -64,7 +64,7 @@ fun JasperTypingDots(
     modifier: Modifier = Modifier
 ) {
     if (!animationsEnabled) {
-        Text("...", style = MaterialTheme.typography.titleMedium, color = JasperPrimary, modifier = modifier)
+        Text("...", style = MaterialTheme.typography.titleMedium, color = JasperAccent, modifier = modifier)
         return
     }
     val transition = rememberInfiniteTransition(label = "typing")
@@ -87,7 +87,7 @@ fun JasperTypingDots(
                 modifier = Modifier
                     .size(7.dp)
                     .alpha(alpha)
-                    .background(JasperPrimary, CircleShape)
+                    .background(JasperAccent, CircleShape)
             )
         }
     }
@@ -243,7 +243,7 @@ fun CitationChipsRow(citations: List<Citation>) {
                     Text(
                         text = "[${idx + 1}] ${citation.source}: ${citation.title}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = JasperPrimary,
+                        color = JasperAccent,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -252,7 +252,7 @@ fun CitationChipsRow(citations: List<Citation>) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
                             contentDescription = "Open source link",
-                            tint = JasperPrimary,
+                            tint = JasperAccent,
                             modifier = Modifier.size(13.dp)
                         )
                     }
@@ -279,7 +279,7 @@ fun AttachmentChip(
             Icon(
                 imageVector = if (attachment.isImage) Icons.Outlined.Image else Icons.Outlined.Description,
                 contentDescription = null,
-                tint = JasperPrimary,
+                tint = JasperAccent,
                 modifier = Modifier.size(16.dp)
             )
             Spacer(Modifier.width(6.dp))
