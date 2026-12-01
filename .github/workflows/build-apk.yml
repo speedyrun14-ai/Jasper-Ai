@@ -1,0 +1,63 @@
+name: Build and Publish Jasper APK Release
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Prepare signing keystore
+        run: |
+          if [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+          fi
+
+      - name: Build signed Jasper APK
+        run: gradle :app:assembleDebug --no-daemon
+
+      - name: Package release APK and ZIP
+        run: |
+          mkdir -p release
+          cp app/build/outputs/apk/debug/app-debug.apk release/Jasper.apk
+          zip -j -q release/Jasper-apk.zip release/Jasper.apk
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: jasper-apk
+          path: |
+            release/Jasper.apk
+            release/Jasper-apk.zip
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Jasper v1.0 (Build ${{ github.run_number }})
+          make_latest: true
+          body: |
+            Signed installable Android APK for **Jasper** (`com.aistudio.jasper.k7m2px`).
+            - Download `Jasper.apk` below to install directly on Android.
+            - Or download `Jasper-apk.zip` for the compressed archive.
+          files: |
+            release/Jasper.apk
+            release/Jasper-apk.zip
