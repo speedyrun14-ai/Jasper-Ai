@@ -55,7 +55,12 @@ class LocalModelManager(
     private val modelDao: DownloadedModelDao,
     private val apiService: KnowledgeApiService
 ) {
-    private val modelsDir: File = File(context.filesDir, "jasper_models").apply { mkdirs() }
+    private val modelsRootDir: File = File(context.filesDir, "jasper_models").apply { mkdirs() }
+
+    private fun userModelsDir(userId: String): File {
+        val safeUid = userId.replace(Regex("[^a-zA-Z0-9_-]"), "_").ifBlank { "default" }
+        return File(modelsRootDir, safeUid).apply { mkdirs() }
+    }
 
     private val downloadClient = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
@@ -81,7 +86,7 @@ class LocalModelManager(
     private fun defaultCuratedCatalog(): List<CatalogModelSpec> = listOf(
         CatalogModelSpec(
             modelId = "litert_qwen2_5_0_5b",
-            displayName = "Qwen 2.5 0.5B Instruct (MediaPipe)",
+            displayName = "Qwen 2.5 0.5B",
             repoId = "litert-community/Qwen2.5-0.5B-Instruct",
             fileName = "Qwen2.5-0.5B-Instruct_multi-prefill-seq_q8_ekv1280.task",
             downloadUrl = "https://huggingface.co/litert-community/Qwen2.5-0.5B-Instruct/resolve/main/Qwen2.5-0.5B-Instruct_multi-prefill-seq_q8_ekv1280.task",
@@ -90,11 +95,11 @@ class LocalModelManager(
             minRamMb = 2400L,
             parameterLabel = "0.5B",
             quantization = "INT8",
-            description = "Compact open-weight instruction model suitable for modest arm64 phones."
+            description = "Compact model suitable for everyday offline conversations."
         ),
         CatalogModelSpec(
             modelId = "litert_qwen2_5_1_5b",
-            displayName = "Qwen 2.5 1.5B Instruct (MediaPipe)",
+            displayName = "Qwen 2.5 1.5B",
             repoId = "litert-community/Qwen2.5-1.5B-Instruct",
             fileName = "Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv1280.task",
             downloadUrl = "https://huggingface.co/litert-community/Qwen2.5-1.5B-Instruct/resolve/main/Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv1280.task",
@@ -103,11 +108,11 @@ class LocalModelManager(
             minRamMb = 4500L,
             parameterLabel = "1.5B",
             quantization = "INT8",
-            description = "Balanced open-weight reasoning and coding model for mid/high-RAM arm64 devices."
+            description = "Balanced offline reasoning and writing model for devices with more memory."
         ),
         CatalogModelSpec(
             modelId = "litert_smollm_135m",
-            displayName = "SmolLM 135M Instruct (MediaPipe)",
+            displayName = "SmolLM 135M",
             repoId = "litert-community/SmolLM-135M-Instruct",
             fileName = "SmolLM-135M-Instruct_multi-prefill-seq_q8_ekv1280.task",
             downloadUrl = "https://huggingface.co/litert-community/SmolLM-135M-Instruct/resolve/main/SmolLM-135M-Instruct_multi-prefill-seq_q8_ekv1280.task",
@@ -116,12 +121,12 @@ class LocalModelManager(
             minRamMb = 2000L,
             parameterLabel = "135M",
             quantization = "INT8",
-            description = "Ultra-lightweight model for low-storage or low-memory arm64 devices."
+            description = "Ultra-lightweight model for low-storage or low-memory devices."
         )
     )
 
     suspend fun refreshHuggingFaceDiscovery(): Result<List<CatalogModelSpec>> {
-        _discoveryStatus.value = "Querying Hugging Face Hub (litert-community)..."
+        _discoveryStatus.value = "Checking available offline models..."
         return apiService.discoverHuggingFaceLiteRtModels().fold(
             onSuccess = { remoteModels ->
                 val specs = remoteModels.map { rm ->
@@ -148,14 +153,14 @@ class LocalModelManager(
                 }
                 if (specs.isNotEmpty()) {
                     _discoveredCatalog.value = specs
-                    _discoveryStatus.value = "Discovered ${specs.size} MediaPipe (.task/.bin) model files from Hugging Face."
+                    _discoveryStatus.value = "Found ${specs.size} downloadable offline model(s)."
                 } else {
-                    _discoveryStatus.value = "No .task bundles found in latest Hugging Face query; showing curated list."
+                    _discoveryStatus.value = "Showing curated offline models."
                 }
                 Result.success(_discoveredCatalog.value)
             },
             onFailure = { e ->
-                _discoveryStatus.value = "Discovery failed: ${e.localizedMessage ?: "Network unavailable"}"
+                _discoveryStatus.value = "Could not refresh list: ${e.localizedMessage ?: "Network unavailable"}"
                 Result.failure(e)
             }
         )
@@ -172,8 +177,9 @@ class LocalModelManager(
         }
 
         cancelledByUser = false
-        val partFile = File(modelsDir, "${spec.modelId}.part")
-        val finalFile = File(modelsDir, "${spec.modelId}_${spec.fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_")}")
+        val userDir = userModelsDir(userId)
+        val partFile = File(userDir, "${spec.modelId}.part")
+        val finalFile = File(userDir, "${spec.modelId}_${spec.fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_")}")
         val existingBytes = if (partFile.exists()) partFile.length() else 0L
 
         try {
@@ -181,7 +187,7 @@ class LocalModelManager(
                 modelId = spec.modelId,
                 bytesDownloaded = existingBytes,
                 totalBytes = spec.expectedSizeBytes,
-                statusText = "Connecting to Hugging Face...",
+                statusText = "Starting download...",
                 isDownloading = true
             )
 
@@ -347,12 +353,13 @@ class LocalModelManager(
 
                 if (!fileName.endsWith(".task", ignoreCase = true) && !fileName.endsWith(".bin", ignoreCase = true)) {
                     return@withContext Result.failure(
-                        IllegalArgumentException("Unsupported model file '$fileName'. MediaPipe LLM requires a .task or .bin bundle.")
+                        IllegalArgumentException("Unsupported model file '$fileName'. Please select a compatible .task or .bin model file.")
                     )
                 }
 
                 val modelId = "local_${System.currentTimeMillis()}"
-                val destFile = File(modelsDir, "${modelId}_${fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_")}")
+                val userDir = userModelsDir(userId)
+                val destFile = File(userDir, "${modelId}_${fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_")}")
                 context.contentResolver.openInputStream(uri)?.use { input ->
                     FileOutputStream(destFile).use { output ->
                         input.copyTo(output, bufferSize = 64 * 1024)
@@ -388,8 +395,11 @@ class LocalModelManager(
 
     suspend fun deleteModel(userId: String, entity: DownloadedModelEntity) {
         withContext(Dispatchers.IO) {
-            runCatching { File(entity.localPath).delete() }
-            runCatching { File(modelsDir, "${entity.modelId}.part").delete() }
+            val otherRefs = modelDao.countOtherUsersReferencingPath(entity.localPath, userId)
+            if (otherRefs == 0) {
+                runCatching { File(entity.localPath).delete() }
+            }
+            runCatching { File(userModelsDir(userId), "${entity.modelId}.part").delete() }
             modelDao.deleteById(userId, entity.modelId)
         }
     }

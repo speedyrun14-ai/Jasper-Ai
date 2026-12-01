@@ -40,7 +40,7 @@ class LocalLlmEngine(private val context: Context) {
                 if (!caps.isArm64) {
                     return@withContext Result.failure(
                         IllegalStateException(
-                            "MediaPipe local LLM native runtime requires an arm64-v8a device (current ABI: ${caps.supportedAbis.firstOrNull() ?: "unknown"}). Jasper will use Fallback Engine."
+                            "On-device models require an arm64-v8a device (current ABI: ${caps.supportedAbis.firstOrNull() ?: "unknown"})."
                         )
                     )
                 }
@@ -67,7 +67,7 @@ class LocalLlmEngine(private val context: Context) {
                 Log.e("LocalLlmEngine", "Native library error loading model", e)
                 unloadInternal()
                 Result.failure(
-                    IllegalStateException("Device native architecture cannot load MediaPipe LLM binary: ${e.localizedMessage}")
+                    IllegalStateException("This device does not support loading the offline model.")
                 )
             } catch (e: Throwable) {
                 Log.e("LocalLlmEngine", "Failed to load model", e)

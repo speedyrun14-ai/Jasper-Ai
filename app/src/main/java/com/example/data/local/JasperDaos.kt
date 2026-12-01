@@ -91,6 +91,9 @@ interface NoteDao {
 
     @Query("DELETE FROM notes WHERE userId = :userId AND id = :noteId")
     suspend fun deleteById(userId: String, noteId: String)
+
+    @Query("DELETE FROM notes WHERE userId = :userId")
+    suspend fun clearAllForUser(userId: String)
 }
 
 @Dao
@@ -106,6 +109,9 @@ interface AgentRunDao {
 
     @Query("DELETE FROM agent_runs WHERE userId = :userId AND id = :runId")
     suspend fun deleteById(userId: String, runId: String)
+
+    @Query("DELETE FROM agent_runs WHERE userId = :userId")
+    suspend fun clearAllForUser(userId: String)
 }
 
 @Dao
@@ -119,11 +125,17 @@ interface DownloadedModelDao {
     @Query("SELECT * FROM downloaded_models WHERE userId = :userId")
     suspend fun getModelsOnce(userId: String): List<DownloadedModelEntity>
 
+    @Query("SELECT COUNT(*) FROM downloaded_models WHERE localPath = :localPath AND userId != :excludingUserId")
+    suspend fun countOtherUsersReferencingPath(localPath: String, excludingUserId: String): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: DownloadedModelEntity)
 
     @Query("DELETE FROM downloaded_models WHERE userId = :userId AND modelId = :modelId")
     suspend fun deleteById(userId: String, modelId: String)
+
+    @Query("DELETE FROM downloaded_models WHERE userId = :userId")
+    suspend fun clearAllForUser(userId: String)
 }
 
 @Dao
@@ -140,23 +152,29 @@ interface SavedDocumentDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: SavedDocumentEntity)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(entities: List<SavedDocumentEntity>)
+
     @Query("DELETE FROM saved_documents WHERE userId = :userId AND id = :docId")
     suspend fun deleteById(userId: String, docId: String)
+
+    @Query("DELETE FROM saved_documents WHERE userId = :userId")
+    suspend fun clearAllForUser(userId: String)
 }
 
 @Dao
 interface KnowledgeCacheDao {
-    @Query("SELECT * FROM knowledge_cache WHERE queryKey LIKE '%' || :term || '%' OR title LIKE '%' || :term || '%' ORDER BY cachedAtMillis DESC LIMIT 12")
-    suspend fun searchCache(term: String): List<KnowledgeCacheEntity>
+    @Query("SELECT * FROM knowledge_cache WHERE userId = :userId AND (queryKey LIKE '%' || :term || '%' OR title LIKE '%' || :term || '%') ORDER BY cachedAtMillis DESC LIMIT 12")
+    suspend fun searchCache(userId: String, term: String): List<KnowledgeCacheEntity>
 
-    @Query("SELECT * FROM knowledge_cache ORDER BY cachedAtMillis DESC LIMIT 40")
-    fun observeRecentCache(): Flow<List<KnowledgeCacheEntity>>
+    @Query("SELECT * FROM knowledge_cache WHERE userId = :userId ORDER BY cachedAtMillis DESC LIMIT 40")
+    fun observeRecentCache(userId: String): Flow<List<KnowledgeCacheEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(items: List<KnowledgeCacheEntity>)
 
-    @Query("DELETE FROM knowledge_cache")
-    suspend fun clearCache()
+    @Query("DELETE FROM knowledge_cache WHERE userId = :userId")
+    suspend fun clearCacheForUser(userId: String)
 }
 
 @Dao

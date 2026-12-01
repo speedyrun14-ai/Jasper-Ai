@@ -640,7 +640,7 @@ private fun ChatMessageArea(
             "Explain CRISPR gene editing",
             "Calculate (245 * 18) + sqrt(1024)",
             "Convert 72 F to C",
-            "What can you do in Fallback Mode?"
+            "How can you help me?"
         )
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -674,7 +674,7 @@ private fun ChatMessageArea(
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "Ask a question, compute expressions, analyze an uploaded PDF, or switch to a downloaded local model anytime.",
+                    text = "Ask a question, get help writing, summarize a file, or try a quick calculation.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = JasperTextSecondary
                 )
@@ -861,17 +861,25 @@ private fun MessageBubbleRow(
                             )
                             Spacer(Modifier.width(6.dp))
                             Text("Jasper", style = MaterialTheme.typography.labelLarge)
-                            Spacer(Modifier.width(8.dp))
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = JasperSecondaryContainer
-                            ) {
-                                Text(
-                                    text = message.engineMode,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = JasperSecondary,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                )
+                            val showEnginePill = message.engineMode.isNotBlank() &&
+                                message.engineMode != "Standard" &&
+                                message.engineMode != "Stopped" &&
+                                message.engineMode != "Error" &&
+                                message.engineMode != "user_input" &&
+                                !message.engineMode.contains("Fallback", ignoreCase = true)
+                            if (showEnginePill) {
+                                Spacer(Modifier.width(8.dp))
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = JasperSecondaryContainer
+                                ) {
+                                    Text(
+                                        text = message.engineMode,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = JasperSecondary,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
                             }
                         }
                         Text(timeText, style = MaterialTheme.typography.labelSmall, color = JasperTextMuted)

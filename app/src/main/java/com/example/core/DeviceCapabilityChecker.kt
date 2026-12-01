@@ -54,15 +54,15 @@ object DeviceCapabilityChecker {
 
         val limitationSummary = buildString {
             if (!isArm64) {
-                append("Device ABI (${abis.firstOrNull() ?: "unknown"}) is not arm64-v8a; MediaPipe on-device LLM native execution requires an arm64 Android device. ")
+                append("This device does not support 64-bit ARM offline models. ")
             } else if (totalRamMb < 2400L) {
-                append("Device has ${totalRamMb} MB RAM, which is below the ~2.4 GB minimum for stable on-device LLM weights. ")
+                append("Device has ${totalRamMb} MB RAM, which is below the ~2.4 GB minimum for offline models. ")
             } else if (totalRamMb < 4200L) {
                 append("Device has ${totalRamMb} MB RAM — compact models under 600 MB are recommended. ")
             } else {
-                append("Device is arm64-v8a with ${totalRamMb} MB RAM and ${freeStorageMb} MB free storage — compatible with quantized local models. ")
+                append("Device has ${totalRamMb} MB RAM and ${freeStorageMb} MB free storage — ready for offline models. ")
             }
-            append("Intelligent Fallback Engine, offline tools, and public knowledge retrieval work on all devices.")
+            append("Standard assistant features, offline notes, and tools work on all devices.")
         }
 
         return DeviceCapabilityReport(
@@ -87,7 +87,7 @@ object DeviceCapabilityChecker {
             return ModelCompatibilityResult(
                 compatible = false,
                 canDownload = true,
-                reason = "Requires arm64-v8a hardware for MediaPipe native execution (current ABI: ${report.supportedAbis.firstOrNull() ?: "unknown"})."
+                reason = "Requires an arm64-v8a Android device (current: ${report.supportedAbis.firstOrNull() ?: "unknown"})."
             )
         }
         if (report.freeStorageMb < modelSizeMb + 250L) {

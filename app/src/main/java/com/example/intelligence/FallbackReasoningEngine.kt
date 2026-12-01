@@ -29,45 +29,51 @@ class FallbackReasoningEngine(
         settings: UserSettingsRecord,
         isOnline: Boolean
     ): FallbackResponse {
+        ResponseBehaviorPolicy.detectConfidentialityProbe(understood.originalText)?.let { category ->
+            return FallbackResponse(
+                markdownText = ResponseBehaviorPolicy.buildConfidentialResponse(
+                    category = category,
+                    userInput = understood.originalText,
+                    turnSeed = recentMessages.size
+                ),
+                citations = emptyList()
+            )
+        }
+
         val style = ResponseStyle.fromWire(settings.responseStyle)
         val conciseness = Conciseness.fromWire(settings.conciseness)
         val citations = mutableListOf<Citation>()
 
         val introPrefix = when (style) {
-            ResponseStyle.FRIENDLY -> "Sure — here's what I found:\n\n"
+            ResponseStyle.FRIENDLY -> "Here you go:\n\n"
             ResponseStyle.TECHNICAL -> ""
-            ResponseStyle.ACADEMIC -> "Based on verified local tools and available sources:\n\n"
+            ResponseStyle.ACADEMIC -> "Here is a structured overview:\n\n"
             ResponseStyle.BALANCED -> ""
         }
-
-        val memoryBlock = if (relevantMemories.isNotEmpty() && settings.memoryEnabled) {
-            val memList = relevantMemories.take(2).joinToString("; ") { it.content }
-            "\n\n> **Context applied from your memory:** $memList"
-        } else ""
 
         val coreBody = when (understood.intent) {
             TaskIntent.MATH_CALCULATION -> {
                 val expr = understood.mathExpression ?: understood.originalText
                 val res = toolRegistry.executeCalculator(expr)
                 if (res.success) {
-                    "${introPrefix}**Calculation Result**\n\n${res.outputText}$memoryBlock"
+                    "${introPrefix}**Calculation Result**\n\n${res.outputText}"
                 } else {
-                    "I couldn't evaluate that expression cleanly (${res.errorMessage}). Try standard arithmetic like `(42 * 18) / 3` or `sqrt(144) + 5^2`."
+                    "I couldn't evaluate that expression (${res.errorMessage}). Try standard arithmetic such as `(42 * 18) / 3` or `sqrt(144) + 5^2`."
                 }
             }
 
             TaskIntent.UNIT_CONVERSION -> {
                 val res = toolRegistry.executeUnitConversion(understood.originalText)
                 if (res.success) {
-                    "${introPrefix}**Unit Conversion**\n\n${res.outputText}$memoryBlock"
+                    "${introPrefix}**Unit Conversion**\n\n${res.outputText}"
                 } else {
-                    res.errorMessage ?: "Could not parse conversion."
+                    res.errorMessage ?: "I couldn't parse that conversion. Try something like `25 km to miles` or `72 F to C`."
                 }
             }
 
             TaskIntent.DATE_TIME -> {
                 val res = toolRegistry.executeDateCalculation(understood.originalText)
-                "${introPrefix}**Date Calculation**\n\n${res.outputText}$memoryBlock"
+                "${introPrefix}**Date & Calendar**\n\n${res.outputText}"
             }
 
             TaskIntent.WEATHER -> {
@@ -79,7 +85,7 @@ class FallbackReasoningEngine(
                 )
                 citations.addAll(res.citations)
                 if (res.success) {
-                    "${introPrefix}**Live Weather (Open-Meteo)**\n\n${res.outputText}$memoryBlock"
+                    "${introPrefix}**Weather — $loc**\n\n${res.outputText}"
                 } else {
                     res.outputText
                 }
@@ -106,29 +112,29 @@ class FallbackReasoningEngine(
                     )
                     buildString {
                         append(introPrefix)
-                        appendLine("### Document Analysis: `${doc.name}`")
+                        appendLine("### Document Summary: `${doc.name}`")
                         appendLine("- **Format:** `${doc.mimeType}` • **Words:** ${doc.wordCount} • **Pages:** ${doc.pageCount}")
                         appendLine()
-                        appendLine("**Extractive Summary:**")
+                        appendLine("**Key Points**")
                         appendLine(summary)
                         if (passages.isNotEmpty() && conciseness != Conciseness.CONCISE) {
                             appendLine()
-                            appendLine("**Matching Passages for Your Query:**")
+                            appendLine("**Relevant Passages**")
                             passages.forEachIndexed { idx, p ->
                                 appendLine("${idx + 1}. $p")
                                 appendLine()
                             }
                         }
-                        appendLine()
-                        append("_Analyzed using deterministic extractive text ranking (Fallback Engine — no local LLM active)._")
                     }
                 }
             }
 
             TaskIntent.CODING_HELP -> {
-                val codeTool = toolRegistry.executeCodeHelper(understood.originalText)
+                val hasSnippet = understood.originalText.contains("```") || understood.originalText.contains("{")
+                val codeTool = if (hasSnippet) toolRegistry.executeCodeHelper(understood.originalText) else null
                 val knowledgeTool = if (understood.needsExternalKnowledge) {
                     toolRegistry.executeKnowledgeSearch(
+                        userId = userId,
                         query = understood.originalText,
                         allowOnline = settings.webKnowledgeEnabled,
                         isOnline = isOnline,
@@ -138,21 +144,17 @@ class FallbackReasoningEngine(
 
                 buildString {
                     append(introPrefix)
-                    if (understood.originalText.contains("```") || understood.originalText.contains("{")) {
+                    if (codeTool != null) {
                         appendLine(codeTool.outputText)
                         appendLine()
                     }
                     if (knowledgeTool != null && knowledgeTool.success) {
-                        appendLine("**Documentation & Reference Findings:**")
                         appendLine(knowledgeTool.outputText)
+                    } else if (codeTool == null) {
+                        appendLine("I can look up programming references and inspect code structure right away.")
                         appendLine()
-                    } else {
-                        appendLine("**Structured Engineering Checklist:**")
-                        appendLine("- Break the task into small, testable functions with explicit input/output types.")
-                        appendLine("- Handle nullability, cancellation, and error states explicitly rather than swallowing exceptions.")
-                        appendLine("- Paste a code snippet inside triple backticks (```` ``` ````) if you'd like static delimiter and structure inspection, or activate a local LLM in **Models** for full code generation.")
+                        appendLine("If you paste a snippet inside triple backticks (```` ``` ````), I can check syntax delimiters and formatting—or you can activate an on-device language model in **Models** for full code generation and refactoring.")
                     }
-                    append(memoryBlock)
                 }
             }
 
@@ -163,6 +165,7 @@ class FallbackReasoningEngine(
 
             TaskIntent.KNOWLEDGE_LOOKUP, TaskIntent.RESEARCH_REPORT -> {
                 val searchRes = toolRegistry.executeKnowledgeSearch(
+                    userId = userId,
                     query = understood.originalText,
                     allowOnline = settings.webKnowledgeEnabled,
                     isOnline = isOnline,
@@ -175,41 +178,35 @@ class FallbackReasoningEngine(
                         appendLine(searchRes.outputText)
                         if (understood.prefersTableOrList && citations.size >= 2) {
                             appendLine()
-                            appendLine("| Source | Topic | Link |")
+                            appendLine("| Topic | Source | Reference |")
                             appendLine("| --- | --- | --- |")
                             citations.forEach { c ->
-                                appendLine("| ${c.source} | ${c.title} | ${c.url} |")
+                                appendLine("| ${c.title} | ${c.source} | ${c.url} |")
                             }
                         }
                     } else {
                         appendLine(searchRes.outputText)
                         appendLine()
-                        appendLine("**What I can still help with right now:**")
-                        appendLine("- Mathematical expressions & unit conversions")
-                        appendLine("- Date calculations & saved document extraction")
-                        appendLine("- Multi-step structured research via the **Agent** tab when online")
+                        appendLine("If you'd like, you can also attach a document to analyze, run a calculation or conversion, or check a specific topic when online.")
                     }
-                    append(memoryBlock)
-                    appendLine()
-                    appendLine("_Mode: **Intelligent Fallback Engine** (retrieval + deterministic tools; install an optional local model in **Models** for generative synthesis)._")
                 }
             }
 
             TaskIntent.MEMORY_COMMAND -> {
                 if (understood.containsSensitiveSecret) {
-                    "For your security, I will not store passwords, API keys, or sensitive credentials in Memory."
+                    "For your security, I won't save passwords, API keys, or sensitive credentials to Memory."
                 } else if (!settings.memoryEnabled) {
-                    "Personal Memory is currently disabled in **Settings -> Personalization -> Memory**. Enable it there if you want me to save preferences and facts."
+                    "Memory is currently paused in **Settings**. You can turn it back on anytime if you'd like me to remember preferences for future chats."
                 } else {
-                    "${introPrefix}Got it — I've noted that preference: **\"${understood.memoryCandidate}\"**."
+                    "${introPrefix}Got it—I'll remember: **\"${understood.memoryCandidate}\"**."
                 }
             }
 
             TaskIntent.CONVERSATIONAL -> {
                 buildConversationalFallback(
+                    userId = userId,
                     understood = understood,
                     recentMessages = recentMessages,
-                    olderSummary = olderSummary,
                     relevantMemories = relevantMemories,
                     settings = settings,
                     isOnline = isOnline,
@@ -219,7 +216,7 @@ class FallbackReasoningEngine(
         }
 
         val finalText = if (settings.language != "English" && understood.intent == TaskIntent.CONVERSATIONAL) {
-            "$coreBody\n\n_Language preference is set to ${settings.language}. Fallback responses are primarily authored in English unless a multilingual local model is activated in Models._"
+            "$coreBody\n\n_Your preferred language is set to ${settings.language}. Replies currently default to English unless a multilingual on-device model is active in **Models**._"
         } else {
             coreBody
         }
@@ -231,45 +228,45 @@ class FallbackReasoningEngine(
     }
 
     private suspend fun buildConversationalFallback(
+        userId: String,
         understood: UnderstoodInput,
         recentMessages: List<LocalMessageEntity>,
-        olderSummary: String,
         relevantMemories: List<LocalMemoryEntity>,
         settings: UserSettingsRecord,
         isOnline: Boolean,
         citationsOut: MutableList<Citation>
     ): String {
-        val lower = understood.originalText.lowercase()
+        val lower = understood.originalText.lowercase().trim()
         val isGreeting = Regex("""^(hi|hello|hey|good morning|good afternoon|good evening|yo)[!?. ]*$""")
+            .matches(lower)
+        val isThanks = Regex("""^(thanks|thank you|thx|cheers|appreciate it)[!?. ]*$""")
             .matches(lower)
 
         if (isGreeting) {
+            return "Hello! How can I help you today? Feel free to ask a question, look up a topic, analyze a document, or run a quick calculation."
+        }
+        if (isThanks) {
+            return "You're welcome! Let me know if there's anything else you'd like help with."
+        }
+
+        if (lower.contains("who are you") || lower.contains("what can you do") ||
+            lower.contains("how can you help") || lower.contains("what do you do")
+        ) {
             return buildString {
-                appendLine("Hello! I'm **Jasper**, running in **Intelligent Fallback Mode** (no local LLM loaded yet, and zero paid API keys needed).")
+                appendLine("I'm **Jasper**, your personal AI assistant. Here are a few ways I can help:")
                 appendLine()
-                appendLine("Here is what I can genuinely do for you right now:")
-                appendLine("- **Public Knowledge Retrieval:** Ask factual questions and I'll query Wikipedia, Wikidata, DuckDuckGo, MDN, or Open-Meteo with source links.")
-                appendLine("- **Document Intelligence:** Attach a PDF, TXT, MD, CSV, or JSON file and ask for summaries or specific passages.")
-                appendLine("- **Math, Units & Dates:** Evaluate expressions (`sqrt(256) * 3`), convert units (`72 F to C`), or compute date differences.")
-                appendLine("- **Autonomous Agent Tab:** Plan and run multi-step research tasks with real tool execution.")
-                appendLine("- **Local Open-Source LLM:** Visit **Models** to download or import a `.task` model for full offline generative reasoning.")
+                appendLine("- **Questions & Research:** Look up topics, definitions, weather, and developer documentation with reference links.")
+                appendLine("- **Documents & Notes:** Summarize uploaded PDFs or text files, find specific passages, and organize saved notes.")
+                appendLine("- **Math, Units & Dates:** Evaluate calculations, convert measurements, and calculate calendar dates.")
+                appendLine("- **Multi-Step Tasks:** Break down research goals and compile structured summaries in the **Agent** tab.")
+                appendLine("- **On-Device Models:** Optionally activate a local model in the **Models** tab for open-ended writing and offline text generation.")
             }
         }
 
-        if (lower.contains("who are you") || lower.contains("what can you do") || lower.contains("how do you work")) {
-            return buildString {
-                appendLine("I'm **Jasper**, your personal AI assistant designed around an honest hybrid intelligence architecture:")
-                appendLine()
-                appendLine("1. **No Paid API Keys:** I never require Gemini, OpenAI, or Claude API keys.")
-                appendLine("2. **Optional On-Device Models:** In **Models**, you can download open-source MediaPipe `.task` weights or import your own `.task` file for offline generative inference.")
-                appendLine("3. **Intelligent Fallback Engine (Active Now):** When no local model is loaded, I combine deterministic NLP intent routing, math/unit/date/code tools, extractive PDF/text analysis, and free public knowledge APIs.")
-                appendLine("4. **Private Synced Memory:** Everything is isolated to your Google account in Cloud Firestore and cached locally via Room.")
-            }
-        }
-
-        // Try contextual knowledge lookup if it looks like a topic query (>= 2 meaningful words)
+        // Try contextual reference lookup if the prompt names a clear topic
         if (understood.entities.size >= 2 && settings.webKnowledgeEnabled && isOnline) {
             val lookup = toolRegistry.executeKnowledgeSearch(
+                userId = userId,
                 query = understood.originalText,
                 allowOnline = true,
                 isOnline = true,
@@ -277,31 +274,24 @@ class FallbackReasoningEngine(
             )
             if (lookup.success) {
                 citationsOut.addAll(lookup.citations)
-                return buildString {
-                    appendLine(lookup.outputText)
-                    appendLine()
-                    appendLine("_Mode: **Intelligent Fallback Engine** (retrieved from public sources). For open-ended creative writing or conversational reasoning, activate a local model in **Models**._")
-                }
+                return lookup.outputText
             }
         }
 
-        val contextHint = if (recentMessages.size > 1 || olderSummary.isNotBlank()) {
-            "I'm tracking the ${recentMessages.size} recent messages in this conversation."
-        } else ""
         val memHint = if (relevantMemories.isNotEmpty() && settings.memoryEnabled) {
-            " Relevant memory: *${relevantMemories.first().content}*."
+            "\n\nI also have your saved preference in mind: *${relevantMemories.first().content}*."
         } else ""
 
         return buildString {
-            appendLine("I understood your message (${understood.entities.joinToString(", ").ifBlank { "general prompt" }}).$contextHint$memHint")
+            append("I'm not able to generate open-ended conversational text right now without an active language model enabled on your device.")
+            append(memHint)
             appendLine()
-            appendLine("**Honest Capability Note:** Jasper is currently running in **Intelligent Fallback Mode** (no local LLM weights are active on-device), so I do not generate open-ended LLM prose without an actual model.")
             appendLine()
-            appendLine("To get an immediate, real result right now, you can:")
-            appendLine("- Ask a specific factual or research question (e.g., *\"Explain CRISPR gene editing\"*) for live Wikipedia/Wikidata synthesis.")
-            appendLine("- Run a calculation, unit conversion, date diff, or weather query.")
-            appendLine("- Attach a PDF or text document to analyze.")
-            appendLine("- Open **Models** to download or import an open-source local `.task` model.")
+            appendLine("Here's what I can help with right away:")
+            appendLine("- Answer factual or technical questions with verifiable references")
+            appendLine("- Evaluate math expressions, unit conversions, date calculations, or weather checks")
+            appendLine("- Summarize and search uploaded documents or saved notes")
+            appendLine("- Or you can activate an on-device model in **Models** for full generative writing and brainstorming")
         }
     }
 }

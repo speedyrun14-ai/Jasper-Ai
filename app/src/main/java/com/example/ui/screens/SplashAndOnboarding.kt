@@ -114,7 +114,7 @@ fun JasperSplashScreen(onFinished: () -> Unit) {
     val loadProgress = remember { Animatable(0f) }
     val sheenOffset = remember { Animatable(-0.6f) }
 
-    var statusLabel by remember { mutableStateOf("Initializing core...") }
+    var statusLabel by remember { mutableStateOf("Starting Jasper...") }
 
     val infinite = rememberInfiniteTransition(label = "jasper_splash_ambient")
     val orbitAngle by infinite.animateFloat(
@@ -159,9 +159,9 @@ fun JasperSplashScreen(onFinished: () -> Unit) {
         }
         launch {
             loadProgress.animateTo(0.42f, tween(550, easing = FastOutSlowInEasing))
-            statusLabel = "Preparing local engine & tools..."
+            statusLabel = "Preparing your workspace..."
             loadProgress.animateTo(0.78f, tween(600, easing = FastOutSlowInEasing))
-            statusLabel = "Syncing secure workspace..."
+            statusLabel = "Loading your assistant..."
             loadProgress.animateTo(1f, tween(520, easing = FastOutSlowInEasing))
         }
         delay(1900)
@@ -318,7 +318,7 @@ fun JasperSplashScreen(onFinished: () -> Unit) {
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "AUTONOMOUS PERSONAL INTELLIGENCE",
+                    text = "PERSONAL AI ASSISTANT",
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 2.sp),
                     color = Color(0xFF9EA5AC),
                     textAlign = TextAlign.Center
@@ -385,26 +385,26 @@ fun OnboardingScreen(
         listOf(
             OnboardingPageData(
                 title = "Meet Jasper",
-                subtitle = "No Paid AI API Keys Required",
-                detail = "Jasper is engineered around an honest hybrid intelligence architecture. It never asks you for Gemini, OpenAI, or Claude API keys—and never pretends a script is a language model.",
+                subtitle = "Your Personal AI Assistant",
+                detail = "Jasper helps you explore topics, draft and organize writing, analyze files, solve calculations, and get everyday things done.",
                 icon = Icons.Outlined.AutoAwesome
             ),
             OnboardingPageData(
-                title = "Local Models & Honest Fallback",
-                subtitle = "Run Offline or Explore Immediately",
-                detail = "You can download optional open-source MediaPipe (.task) models in the Models tab when your device has enough RAM and storage—or explore right away using Jasper's Intelligent Fallback Engine, math/unit tools, and PDF analysis.",
+                title = "Helpful Tools & Offline Mode",
+                subtitle = "Ready Anytime You Need",
+                detail = "Get quick answers, math calculations, unit conversions, and document summaries right away—or download optional offline models.",
                 icon = Icons.Outlined.Memory
             ),
             OnboardingPageData(
-                title = "Verified Free Knowledge",
-                subtitle = "Wikipedia, Wikidata, MDN & Open-Meteo",
-                detail = "When online knowledge is enabled, Jasper queries real public knowledge APIs, ranks results, caches them for offline review, and attaches clickable source links.",
+                title = "Answers With References",
+                subtitle = "Clear, Helpful Summaries",
+                detail = "When online lookup is turned on, Jasper can check public references for up-to-date information and share clickable links.",
                 icon = Icons.Outlined.Public
             ),
             OnboardingPageData(
-                title = "Private Synced Memory",
-                subtitle = "Account-Isolated & User-Controlled",
-                detail = "Your chats, notes, agent runs, and memories are isolated to your Google account in Cloud Firestore and Room. You can inspect, edit, export, or disable Memory at any time.",
+                title = "Your Private Space",
+                subtitle = "Only Visible to Your Account",
+                detail = "Your chats, notes, and uploaded files stay separate under your Google account. Export or clear your data anytime.",
                 icon = Icons.Outlined.Lock
             )
         )
@@ -499,13 +499,13 @@ fun OnboardingScreen(
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "OBSIDIAN HYBRID ENGINE",
+                                text = "JASPER WORKSPACE",
                                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp),
                                 color = JasperAccent
                             )
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                text = "Private on-device intelligence, verifiable tools, and open knowledge.",
+                                text = "Thoughtful answers, helpful tools, and private organization.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color(0xFFD9DCE3)
                             )
@@ -613,7 +613,7 @@ fun OnboardingScreen(
                             .height(50.dp)
                             .testTag("onboarding_explore_button")
                     ) {
-                        Text("Start Exploring in Fallback Mode")
+                        Text("Start Exploring Jasper")
                     }
                     OutlinedButton(
                         onClick = {
@@ -627,7 +627,7 @@ fun OnboardingScreen(
                             .height(48.dp)
                             .testTag("onboarding_models_button")
                     ) {
-                        Text("Browse Optional Local Models")
+                        Text("Explore Offline Models")
                     }
                 }
             } else {

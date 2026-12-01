@@ -87,10 +87,11 @@ data class LocalAgentRunEntity(
 
 @Entity(
     tableName = "downloaded_models",
+    primaryKeys = ["userId", "modelId"],
     indices = [Index("userId")]
 )
 data class DownloadedModelEntity(
-    @PrimaryKey val modelId: String,
+    val modelId: String,
     val userId: String,
     val displayName: String,
     val repoId: String,
@@ -127,10 +128,12 @@ data class SavedDocumentEntity(
 
 @Entity(
     tableName = "knowledge_cache",
-    indices = [Index("queryKey")]
+    primaryKeys = ["userId", "id"],
+    indices = [Index("userId"), Index("queryKey")]
 )
 data class KnowledgeCacheEntity(
-    @PrimaryKey val id: String,
+    val id: String,
+    val userId: String = "",
     val queryKey: String,
     val source: String,
     val title: String,

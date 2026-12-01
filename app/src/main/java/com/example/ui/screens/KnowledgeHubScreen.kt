@@ -134,7 +134,7 @@ fun KnowledgeHubScreen(
                     Column {
                         Text("Knowledge Hub", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "Documents, Public Sources & Notes",
+                            "Files, Saved Knowledge & Notes",
                             style = MaterialTheme.typography.labelSmall,
                             color = JasperTextSecondary
                         )
@@ -201,7 +201,7 @@ fun KnowledgeHubScreen(
                 Tab(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    text = { Text("Sources") },
+                    text = { Text("Explore") },
                     modifier = Modifier.testTag("knowledge_tab_sources")
                 )
                 Tab(
@@ -329,7 +329,7 @@ private fun DocumentsTabContent(
                         Text("No Documents Yet", style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            "Import PDF, TXT, Markdown, CSV, or JSON files via Android's Storage Access Framework. Jasper extracts real text on-device for Q&A and summarization.",
+                            "Upload a document or text file to summarize key points and ask questions about its contents.",
                             style = MaterialTheme.typography.bodySmall,
                             color = JasperTextSecondary
                         )
@@ -465,14 +465,14 @@ private fun PublicSourcesTabContent(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Outlined.Public, contentDescription = null, tint = JasperAccent)
                         Spacer(Modifier.width(8.dp))
-                        Text("Free Public Knowledge Explorer", style = MaterialTheme.typography.titleSmall)
+                        Text("Knowledge Search", style = MaterialTheme.typography.titleSmall)
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
                         text = if (webKnowledgeEnabled && isOnline) {
-                            "Queries Wikipedia, Wikidata, DuckDuckGo Instant Answers, and MDN Web Docs directly with zero API keys."
+                            "Search public reference topics and save helpful summaries for offline reading."
                         } else {
-                            "Searching cached articles and bundled offline reference entries."
+                            "Searching your saved offline articles and quick references."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = JasperTextSecondary
@@ -721,7 +721,7 @@ private fun NotesTabContent(
                         Text("No Notes Saved", style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "Create notes manually or save research briefs directly from the Agent Workspace. Notes sync privately to your account.",
+                            "Create notes here or save summaries from the Agent tab. Notes stay private to your account.",
                             style = MaterialTheme.typography.bodySmall,
                             color = JasperTextSecondary
                         )

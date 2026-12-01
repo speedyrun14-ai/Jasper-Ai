@@ -52,6 +52,7 @@ class KnowledgeRetrievalEngine(
     )
 
     suspend fun search(
+        userId: String,
         query: String,
         allowOnline: Boolean,
         isOnline: Boolean,
@@ -94,6 +95,7 @@ class KnowledgeRetrievalEngine(
                 cacheDao.upsertAll(
                     deduped.map { item ->
                         KnowledgeCacheEntity(
+                            userId = userId,
                             id = "${item.source}_${item.title}".lowercase().replace(Regex("[^a-z0-9_]"), "_").take(80),
                             queryKey = cleanQuery.lowercase(),
                             source = item.source,
@@ -116,7 +118,7 @@ class KnowledgeRetrievalEngine(
         val keywords = cleanQuery.lowercase().split(Regex("\\s+")).filter { it.length >= 3 }
         val cached = mutableListOf<KnowledgeCacheEntity>()
         for (kw in keywords.take(3)) {
-            cached.addAll(cacheDao.searchCache(kw))
+            cached.addAll(cacheDao.searchCache(userId, kw))
         }
         val cacheItems = cached.distinctBy { it.url.ifBlank { it.title } }.map {
             KnowledgeItem(
@@ -139,8 +141,17 @@ class KnowledgeRetrievalEngine(
     }
 
     private fun cleanSearchQuery(raw: String): String {
-        return raw
-            .replace(Regex("^(what is|who is|tell me about|explain|search for|look up|research|find info on|define)\\s+", RegexOption.IGNORE_CASE), "")
+        var cleaned = raw.trim()
+        val leadInPattern = Regex(
+            "^(can you|could you|would you|will you|please|hey jasper|jasper)?\\s*(please\\s+)?(tell me about|tell me|what is|what are|who is|who are|where is|when did|when was|how does|how do|how to|why does|why do|explain|search for|look up|research|find info on|find out about|define|give me info on)\\s+",
+            RegexOption.IGNORE_CASE
+        )
+        repeat(2) {
+            val next = cleaned.replace(leadInPattern, "").trim()
+            if (next == cleaned) return@repeat
+            cleaned = next
+        }
+        return cleaned
             .replace("?", "")
             .trim()
             .take(120)

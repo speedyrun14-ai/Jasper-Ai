@@ -88,6 +88,19 @@ service cloud.firestore {
              isValidTimestamp(data.updatedAt);
     }
 
+    function isValidFile(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 240 &&
+             data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 120 &&
+             data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 52428800 &&
+             data.extractedPreview is string && data.extractedPreview.size() <= 1000 &&
+             data.extractedText is string && data.extractedText.size() <= 150000 &&
+             data.wordCount is int && data.wordCount >= 0 && data.wordCount <= 500000 &&
+             data.pageCount is int && data.pageCount >= 1 && data.pageCount <= 5000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
     function isValidAgentRun(data, userId) {
       return data.userId == userId &&
              data.goal is string && data.goal.size() >= 1 && data.goal.size() <= 2000 &&
@@ -209,6 +222,34 @@ service cloud.firestore {
                          incoming().userId == existing().userId &&
                          incoming().createdAt == existing().createdAt &&
                          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'tags', 'updatedAt']);
+      }
+
+      match /files/{fileId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(fileId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(fileId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'mimeType', 'sizeBytes',
+                           'extractedPreview', 'extractedText', 'wordCount', 'pageCount',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'mimeType', 'sizeBytes',
+                           'extractedPreview', 'extractedText', 'wordCount', 'pageCount',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidFile(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(fileId) &&
+                         isValidFile(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'extractedPreview', 'extractedText', 'wordCount', 'pageCount', 'updatedAt'
+                         ]);
       }
 
       match /agent_runs/{runId} {

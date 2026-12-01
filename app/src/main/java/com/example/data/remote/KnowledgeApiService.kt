@@ -311,7 +311,7 @@ class KnowledgeApiService(
                                         sizeBytes = size,
                                         sha256Hex = oid,
                                         downloads = downloads,
-                                        description = "Community LiteRT/MediaPipe bundle from $repoId"
+                                        description = "Downloadable offline model"
                                     )
                                 )
                             }

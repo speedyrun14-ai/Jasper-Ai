@@ -12,7 +12,9 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.core.DeviceCapabilityChecker
 import com.example.core.DeviceCapabilityReport
+import com.example.data.local.DownloadedModelEntity
 import com.example.data.local.JasperDatabase
+import com.example.data.local.KnowledgeCacheEntity
 import com.example.data.local.LocalConversationEntity
 import com.example.data.local.LocalMemoryEntity
 import com.example.data.local.PreferencesDataStore
@@ -20,6 +22,11 @@ import com.example.data.model.MemoryType
 import com.example.data.model.ResponseStyle
 import com.example.data.model.UserSettingsRecord
 import com.example.files.DocumentProcessor
+import androidx.compose.ui.test.performClick
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteOpenHelper
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
+import com.example.data.local.NotificationPreferences
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.JasperSplashScreen
 import com.example.ui.screens.OnboardingScreen
@@ -91,7 +98,7 @@ class ExampleRobolectricTest {
                 pinned = false,
                 lastMessagePreview = "Secret alpha note",
                 messageCount = 1L,
-                modelUsed = "Fallback Engine",
+                modelUsed = "Standard",
                 createdAtMillis = now,
                 updatedAtMillis = now
             )
@@ -105,7 +112,7 @@ class ExampleRobolectricTest {
                 pinned = false,
                 lastMessagePreview = "Beta note",
                 messageCount = 1L,
-                modelUsed = "Fallback Engine",
+                modelUsed = "Standard",
                 createdAtMillis = now,
                 updatedAtMillis = now
             )
@@ -136,7 +143,183 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `preferences datastore persists settings per user`() = runBlocking {
+    fun `room database isolates downloaded models and knowledge cache per userId`() = runBlocking {
+        val now = System.currentTimeMillis()
+        inMemoryDb.downloadedModelDao().upsert(
+            DownloadedModelEntity(
+                modelId = "qwen_0_5b",
+                userId = "user_alpha",
+                displayName = "Qwen 2.5 0.5B",
+                repoId = "repo",
+                fileName = "model.task",
+                downloadUrl = "https://example.com/model.task",
+                localPath = "/tmp/user_alpha/model.task",
+                expectedSizeBytes = 100L,
+                actualSizeBytes = 100L,
+                sha256Hex = "abc",
+                verified = true,
+                minRamMb = 1024L,
+                parameterLabel = "0.5B",
+                quantization = "INT4",
+                engineType = "local_task",
+                downloadedAtMillis = now
+            )
+        )
+        inMemoryDb.downloadedModelDao().upsert(
+            DownloadedModelEntity(
+                modelId = "qwen_0_5b",
+                userId = "user_beta",
+                displayName = "Qwen 2.5 0.5B",
+                repoId = "repo",
+                fileName = "model.task",
+                downloadUrl = "https://example.com/model.task",
+                localPath = "/tmp/user_beta/model.task",
+                expectedSizeBytes = 100L,
+                actualSizeBytes = 100L,
+                sha256Hex = "def",
+                verified = true,
+                minRamMb = 1024L,
+                parameterLabel = "0.5B",
+                quantization = "INT4",
+                engineType = "local_task",
+                downloadedAtMillis = now
+            )
+        )
+
+        inMemoryDb.knowledgeCacheDao().upsertAll(
+            listOf(
+                KnowledgeCacheEntity(
+                    id = "k1",
+                    userId = "user_alpha",
+                    queryKey = "kotlin coroutines",
+                    source = "Wikipedia",
+                    title = "Kotlin Coroutines Alpha",
+                    url = "https://example.com/a",
+                    summary = "Alpha summary",
+                    cachedAtMillis = now
+                ),
+                KnowledgeCacheEntity(
+                    id = "k1",
+                    userId = "user_beta",
+                    queryKey = "kotlin coroutines",
+                    source = "Wikipedia",
+                    title = "Kotlin Coroutines Beta",
+                    url = "https://example.com/b",
+                    summary = "Beta summary",
+                    cachedAtMillis = now
+                )
+            )
+        )
+
+        assertEquals(1, inMemoryDb.downloadedModelDao().getModelsOnce("user_alpha").size)
+        assertEquals(1, inMemoryDb.downloadedModelDao().getModelsOnce("user_beta").size)
+        assertEquals(
+            "/tmp/user_alpha/model.task",
+            inMemoryDb.downloadedModelDao().getModel("user_alpha", "qwen_0_5b")?.localPath
+        )
+
+        inMemoryDb.knowledgeCacheDao().clearCacheForUser("user_alpha")
+        val alphaCache = inMemoryDb.knowledgeCacheDao().searchCache("user_alpha", "kotlin")
+        val betaCache = inMemoryDb.knowledgeCacheDao().searchCache("user_beta", "kotlin")
+        assertTrue(alphaCache.isEmpty())
+        assertEquals(1, betaCache.size)
+        assertEquals("Kotlin Coroutines Beta", betaCache.first().title)
+    }
+
+    @Test
+    fun `room migration 1 to 2 preserves downloaded models and knowledge cache without data loss`() = runBlocking {
+        val dbFile = context.getDatabasePath("migration_test_1_2.db")
+        dbFile.parentFile?.mkdirs()
+        if (dbFile.exists()) dbFile.delete()
+
+        val config = SupportSQLiteOpenHelper.Configuration.builder(context)
+            .name(dbFile.name)
+            .callback(object : SupportSQLiteOpenHelper.Callback(1) {
+                override fun onCreate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        """
+                        CREATE TABLE IF NOT EXISTS `downloaded_models` (
+                            `modelId` TEXT NOT NULL,
+                            `userId` TEXT NOT NULL,
+                            `displayName` TEXT NOT NULL,
+                            `repoId` TEXT NOT NULL,
+                            `fileName` TEXT NOT NULL,
+                            `downloadUrl` TEXT NOT NULL,
+                            `localPath` TEXT NOT NULL,
+                            `expectedSizeBytes` INTEGER NOT NULL,
+                            `actualSizeBytes` INTEGER NOT NULL,
+                            `sha256Hex` TEXT NOT NULL,
+                            `verified` INTEGER NOT NULL,
+                            `minRamMb` INTEGER NOT NULL,
+                            `parameterLabel` TEXT NOT NULL,
+                            `quantization` TEXT NOT NULL,
+                            `engineType` TEXT NOT NULL,
+                            `downloadedAtMillis` INTEGER NOT NULL,
+                            PRIMARY KEY(`modelId`)
+                        )
+                        """.trimIndent()
+                    )
+                    db.execSQL(
+                        """
+                        CREATE TABLE IF NOT EXISTS `knowledge_cache` (
+                            `id` TEXT NOT NULL,
+                            `queryKey` TEXT NOT NULL,
+                            `source` TEXT NOT NULL,
+                            `title` TEXT NOT NULL,
+                            `url` TEXT NOT NULL,
+                            `summary` TEXT NOT NULL,
+                            `cachedAtMillis` INTEGER NOT NULL,
+                            PRIMARY KEY(`id`)
+                        )
+                        """.trimIndent()
+                    )
+                    db.execSQL(
+                        """
+                        INSERT INTO `downloaded_models` VALUES (
+                            'qwen_0_5b', 'legacy_user', 'Qwen 2.5 0.5B', 'repo', 'model.task',
+                            'https://example.com/m', '/files/m.task', 100, 100, 'abc', 1, 1024,
+                            '0.5B', 'INT4', 'local_task', 12345
+                        )
+                        """.trimIndent()
+                    )
+                    db.execSQL(
+                        """
+                        INSERT INTO `knowledge_cache` VALUES (
+                            'legacy_k1', 'compose', 'Reference', 'Compose State', 'https://example.com', 'Summary', 12345
+                        )
+                        """.trimIndent()
+                    )
+                }
+
+                override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+            })
+            .build()
+
+        val helper = FrameworkSQLiteOpenHelperFactory().create(config)
+        val v1Db = helper.writableDatabase
+        JasperDatabase.MIGRATION_1_2.migrate(v1Db)
+
+        val modelsCursor = v1Db.query("SELECT userId, modelId, displayName FROM downloaded_models")
+        assertTrue(modelsCursor.moveToFirst())
+        assertEquals("legacy_user", modelsCursor.getString(0))
+        assertEquals("qwen_0_5b", modelsCursor.getString(1))
+        assertEquals("Qwen 2.5 0.5B", modelsCursor.getString(2))
+        modelsCursor.close()
+
+        val cacheCursor = v1Db.query("SELECT userId, id, title FROM knowledge_cache")
+        assertTrue(cacheCursor.moveToFirst())
+        assertEquals("", cacheCursor.getString(0))
+        assertEquals("legacy_k1", cacheCursor.getString(1))
+        assertEquals("Compose State", cacheCursor.getString(2))
+        cacheCursor.close()
+
+        helper.close()
+        dbFile.delete()
+        Unit
+    }
+
+    @Test
+    fun `preferences datastore persists settings and notification preferences per user`() = runBlocking {
         val store = PreferencesDataStore(context)
         val settingsA = UserSettingsRecord(
             userId = "uid_a",
@@ -146,11 +329,23 @@ class ExampleRobolectricTest {
         )
         store.saveLocalSettings("uid_a", settingsA)
         store.setOnboardingDone("uid_a", true)
+        store.saveNotificationPreferences(
+            "uid_a",
+            NotificationPreferences(
+                notificationsEnabled = true,
+                dailyEngagementEnabled = false,
+                responseReadyEnabled = true,
+                lastEngagementIndex = 3,
+                permissionAskedOnce = true
+            )
+        )
 
         val loadedA = store.observeLocalSettings("uid_a").first()
         val loadedB = store.observeLocalSettings("uid_b").first()
         val doneA = store.observeOnboardingDone("uid_a").first()
         val doneB = store.observeOnboardingDone("uid_b").first()
+        val notifA = store.getNotificationPreferencesOnce("uid_a")
+        val notifB = store.getNotificationPreferencesOnce("uid_b")
 
         assertEquals(ResponseStyle.TECHNICAL.wireValue, loadedA.responseStyle)
         assertFalse(loadedA.webKnowledgeEnabled)
@@ -158,6 +353,12 @@ class ExampleRobolectricTest {
         assertTrue(loadedB.webKnowledgeEnabled)
         assertTrue(doneA)
         assertFalse(doneB)
+
+        assertFalse(notifA.dailyEngagementEnabled)
+        assertEquals(3, notifA.lastEngagementIndex)
+        assertTrue(notifA.permissionAskedOnce)
+        assertTrue(notifB.dailyEngagementEnabled)
+        assertEquals(-1, notifB.lastEngagementIndex)
     }
 
     @Test
@@ -213,15 +414,18 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `auth screen displays no paid API key badge and Google Sign-In CTA`() {
+    fun `auth screen displays clean welcome branding and Continue with Google CTA`() {
         composeRule.setContent {
             JasperTheme {
                 AuthScreen(onAuthSuccess = {})
             }
         }
-        composeRule.onNodeWithText("Welcome to Jasper").assertIsDisplayed()
-        composeRule.onNodeWithText("No paid AI API key required").assertIsDisplayed()
+        composeRule.onNodeWithText("Meet Jasper").assertIsDisplayed()
+        composeRule.onNodeWithText("Your assistant for questions, ideas, learning and everyday tasks.").assertIsDisplayed()
         composeRule.onNodeWithTag("google_sign_in_button").assertIsDisplayed()
+        composeRule.onNodeWithText("Private & Account-Isolated").assertDoesNotExist()
+        composeRule.onNodeWithText("No paid AI API key required").assertDoesNotExist()
+        composeRule.onNodeWithText("CloudFirestore", substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -240,7 +444,8 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `settings screen shows memory manager and obsidian crimson theme`() {
+    fun `settings screen shows memory manager, notifications controls, and obsidian crimson theme`() {
+        var latestNotifPrefs: NotificationPreferences? = null
         composeRule.setContent {
             JasperTheme {
                 SettingsScreen(
@@ -248,12 +453,14 @@ class ExampleRobolectricTest {
                     userDisplayName = "Ada Lovelace",
                     userEmail = "ada@example.com",
                     userPhotoUrl = null,
-                    activeModelLabel = "Fallback Engine",
+                    activeModelLabel = "Standard",
                     settings = UserSettingsRecord(userId = "user_1234567890"),
+                    notificationPreferences = NotificationPreferences(notificationsEnabled = true),
                     memories = emptyList(),
                     availableTools = emptyList(),
                     errorRecords = emptyList(),
                     onUpdateSettings = {},
+                    onUpdateNotificationPreferences = { latestNotifPrefs = it },
                     onAddMemory = { _, _ -> },
                     onUpdateMemory = { _, _, _ -> },
                     onDeleteMemory = {},
@@ -269,6 +476,10 @@ class ExampleRobolectricTest {
         composeRule.onNodeWithText("Ada Lovelace").assertIsDisplayed()
         composeRule.onNodeWithTag("sign_out_button").assertIsDisplayed()
         composeRule.onNodeWithTag("open_memory_manager").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_list").performScrollToNode(hasText("Notifications"))
+        composeRule.onNodeWithTag("switch_notifications_master").performClick()
+        composeRule.waitForIdle()
+        assertEquals(false, latestNotifPrefs?.notificationsEnabled)
         composeRule.onNodeWithTag("settings_list").performScrollToNode(hasText("Obsidian & Crimson Signature Theme"))
         composeRule.onNodeWithText("Obsidian & Crimson Signature Theme").assertIsDisplayed()
     }

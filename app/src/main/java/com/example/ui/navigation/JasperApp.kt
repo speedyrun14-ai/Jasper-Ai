@@ -1,5 +1,9 @@
 package com.example.ui.navigation
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -14,11 +18,9 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
@@ -60,6 +62,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.JasperApplication
 import com.example.auth.authStateFlow
 import com.example.auth.signOut
+import com.example.notifications.JasperNotificationHelper
 import com.example.ui.screens.AgentWorkspaceScreen
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.ChatScreen
@@ -209,6 +212,7 @@ private fun AuthenticatedJasperShell(
     onConsumedInitialOpenModels: () -> Unit
 ) {
     val context = LocalContext.current
+    val app = context.applicationContext as JasperApplication
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
     val navController = rememberNavController()
@@ -218,6 +222,7 @@ private fun AuthenticatedJasperShell(
     val currentDestination = navBackStackEntry?.destination
 
     val settings by vm.settings.collectAsStateWithLifecycle()
+    val notificationPreferences by vm.notificationPreferences.collectAsStateWithLifecycle()
     val isOnline by vm.isOnline.collectAsStateWithLifecycle()
     val conversations by vm.conversations.collectAsStateWithLifecycle()
     val activeConversationId by vm.activeConversationId.collectAsStateWithLifecycle()
@@ -249,9 +254,31 @@ private fun AuthenticatedJasperShell(
     val memories by vm.memories.collectAsStateWithLifecycle()
     val errorRecords by vm.errorRecords.collectAsStateWithLifecycle()
 
+    val pendingLaunchTarget by app.pendingNotificationLaunch.collectAsStateWithLifecycle()
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        vm.markNotificationPermissionAsked()
+        if (granted) {
+            vm.refreshNotificationSchedule()
+        }
+    }
+
+    LaunchedEffect(userId, notificationPreferences.notificationsEnabled, notificationPreferences.permissionAskedOnce) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            notificationPreferences.notificationsEnabled &&
+            !notificationPreferences.permissionAskedOnce &&
+            !JasperNotificationHelper.hasNotificationPermission(context)
+        ) {
+            vm.markNotificationPermissionAsked()
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
     val activeModelLabel = remember(downloadedModels, settings.activeModelId) {
         downloadedModels.firstOrNull { it.modelId == settings.activeModelId }?.displayName
-            ?: "Fallback Engine"
+            ?: "Standard"
     }
 
     LaunchedEffect(uiNotice) {
@@ -270,6 +297,38 @@ private fun AuthenticatedJasperShell(
             launchSingleTop = true
             restoreState = true
         }
+    }
+
+    LaunchedEffect(currentDestination, activeConversationId) {
+        val destKey = when {
+            currentDestination?.hasRoute(AgentRoute::class) == true -> JasperNotificationHelper.DESTINATION_AGENT
+            currentDestination?.hasRoute(ChatRoute::class) == true -> JasperNotificationHelper.DESTINATION_CHAT
+            currentDestination?.hasRoute(KnowledgeRoute::class) == true -> "knowledge"
+            currentDestination?.hasRoute(ModelsRoute::class) == true -> "models"
+            currentDestination?.hasRoute(SettingsRoute::class) == true -> "settings"
+            else -> JasperNotificationHelper.DESTINATION_CHAT
+        }
+        app.updateVisibleLocation(destKey, activeConversationId)
+    }
+
+    LaunchedEffect(pendingLaunchTarget, userId) {
+        val target = pendingLaunchTarget ?: return@LaunchedEffect
+        val accountMatches = target.userId.isBlank() || target.userId == userId
+        if (accountMatches) {
+            when (target.destination) {
+                JasperNotificationHelper.DESTINATION_AGENT -> {
+                    navigateTopLevel(AgentRoute)
+                }
+                else -> {
+                    if (target.conversationId.isNotBlank()) {
+                        vm.selectConversation(target.conversationId)
+                        JasperNotificationHelper.cancelResponseReadyNotification(context, target.conversationId)
+                    }
+                    navigateTopLevel(ChatRoute)
+                }
+            }
+        }
+        app.consumeNotificationLaunchTarget()
     }
 
     LaunchedEffect(initialOpenModels) {
@@ -451,10 +510,14 @@ private fun AuthenticatedJasperShell(
                                 userPhotoUrl = userPhotoUrl,
                                 activeModelLabel = activeModelLabel,
                                 settings = settings,
+                                notificationPreferences = notificationPreferences,
                                 memories = memories,
                                 availableTools = vm.availableTools,
                                 errorRecords = errorRecords,
                                 onUpdateSettings = vm::updateSettings,
+                                onUpdateNotificationPreferences = vm::updateNotificationPreferences,
+                                onRefreshNotificationSchedule = vm::refreshNotificationSchedule,
+                                onMarkNotificationPermissionAsked = vm::markNotificationPermissionAsked,
                                 onAddMemory = { type, content -> vm.addMemory(type, content) },
                                 onUpdateMemory = vm::updateMemory,
                                 onDeleteMemory = vm::deleteMemory,
@@ -464,7 +527,11 @@ private fun AuthenticatedJasperShell(
                                 onReopenOnboarding = vm::reopenOnboarding,
                                 onOpenModels = { navigateTopLevel(ModelsRoute) },
                                 onSignOut = {
-                                    signOut(credentialManager = credentialManager, scope = scope)
+                                    signOut(
+                                        credentialManager = credentialManager,
+                                        scope = scope,
+                                        onBeforeFirebaseSignOut = { vm.prepareForSignOut() }
+                                    )
                                 }
                             )
                         }

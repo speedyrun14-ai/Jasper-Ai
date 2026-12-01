@@ -157,7 +157,7 @@ fun OfflineStatusBanner(visible: Boolean) {
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    text = "Offline mode — local models, cached knowledge, and on-device tools remain available.",
+                    text = androidx.compose.ui.res.stringResource(com.example.R.string.offline_banner),
                     style = MaterialTheme.typography.bodySmall,
                     color = JasperWarning
                 )

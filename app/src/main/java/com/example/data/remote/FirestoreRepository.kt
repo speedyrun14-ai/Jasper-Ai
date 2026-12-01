@@ -6,6 +6,7 @@ import com.example.data.model.AgentRunRecord
 import com.example.data.model.AgentStatus
 import com.example.data.model.Conciseness
 import com.example.data.model.ConversationRecord
+import com.example.data.model.FileRecord
 import com.example.data.model.MemoryRecord
 import com.example.data.model.MemoryType
 import com.example.data.model.MessageRecord
@@ -203,8 +204,10 @@ class FirestoreRepository(
             val convRef = db.collection("users").document(userId)
                 .collection("conversations").document(conversationId)
             val msgs = convRef.collection("messages").get().await()
-            for (doc in msgs.documents) {
-                doc.reference.delete().await()
+            for (chunk in msgs.documents.chunked(450)) {
+                val batch = db.batch()
+                chunk.forEach { batch.delete(it.reference) }
+                batch.commit().await()
             }
             convRef.delete().await()
             Result.success(Unit)
@@ -257,22 +260,21 @@ class FirestoreRepository(
                 .collection("conversations").document(conversationId)
                 .collection("messages").document(messageId)
 
-            if (isNew) {
-                docRef.set(
-                    mapOf(
-                        "userId" to userId,
-                        "conversationId" to conversationId,
-                        "role" to safeRole,
-                        "content" to safeContent,
-                        "engineMode" to engineMode.take(120),
-                        "citationsJson" to citationsJson.take(25000),
-                        "attachmentsJson" to attachmentsJson.take(25000),
-                        "agentRunId" to agentRunId.take(128),
-                        "errorFlag" to errorFlag,
-                        "createdAt" to FieldValue.serverTimestamp(),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
+            val fullPayload = mapOf(
+                "userId" to userId,
+                "conversationId" to conversationId,
+                "role" to safeRole,
+                "content" to safeContent,
+                "engineMode" to engineMode.take(120),
+                "citationsJson" to citationsJson.take(25000),
+                "attachmentsJson" to attachmentsJson.take(25000),
+                "agentRunId" to agentRunId.take(128),
+                "errorFlag" to errorFlag,
+                "createdAt" to FieldValue.serverTimestamp(),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            if (isNew || !docRef.get().await().exists()) {
+                docRef.set(fullPayload).await()
             } else {
                 docRef.update(
                     mapOf(
@@ -346,19 +348,18 @@ class FirestoreRepository(
             require(safeContent.isNotEmpty()) { "Memory content cannot be empty" }
             val docRef = db.collection("users").document(userId)
                 .collection("memories").document(memoryId)
-            if (isNew) {
-                docRef.set(
-                    mapOf(
-                        "userId" to userId,
-                        "type" to type.wireValue,
-                        "content" to safeContent,
-                        "keywords" to keywords.take(400),
-                        "sourceConversationId" to sourceConversationId.take(128),
-                        "approvedByUser" to approvedByUser,
-                        "createdAt" to FieldValue.serverTimestamp(),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
+            val fullPayload = mapOf(
+                "userId" to userId,
+                "type" to type.wireValue,
+                "content" to safeContent,
+                "keywords" to keywords.take(400),
+                "sourceConversationId" to sourceConversationId.take(128),
+                "approvedByUser" to approvedByUser,
+                "createdAt" to FieldValue.serverTimestamp(),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            if (isNew || !docRef.get().await().exists()) {
+                docRef.set(fullPayload).await()
             } else {
                 docRef.update(
                     mapOf(
@@ -441,17 +442,16 @@ class FirestoreRepository(
             requireUserId(userId)
             val safeTitle = title.trim().ifBlank { "Untitled Note" }.take(200)
             val docRef = db.collection("users").document(userId).collection("notes").document(noteId)
-            if (isNew) {
-                docRef.set(
-                    mapOf(
-                        "userId" to userId,
-                        "title" to safeTitle,
-                        "content" to content.take(25000),
-                        "tags" to tags.take(400),
-                        "createdAt" to FieldValue.serverTimestamp(),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
+            val fullPayload = mapOf(
+                "userId" to userId,
+                "title" to safeTitle,
+                "content" to content.take(25000),
+                "tags" to tags.take(400),
+                "createdAt" to FieldValue.serverTimestamp(),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            if (isNew || !docRef.get().await().exists()) {
+                docRef.set(fullPayload).await()
             } else {
                 docRef.update(
                     mapOf(
@@ -477,6 +477,97 @@ class FirestoreRepository(
             requireUserId(userId)
             db.collection("users").document(userId).collection("notes")
                 .document(noteId).delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, path)
+            Result.failure(e)
+        }
+    }
+
+    fun observeFiles(userId: String): Flow<List<FileRecord>> = flow {
+        val uid = requireUserId(userId)
+        val path = "users/$uid/files"
+        emitAll(
+            db.collection("users").document(uid).collection("files")
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .snapshots()
+                .map { snap ->
+                    snap.toObjects(
+                        FileRecord::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    )
+                }
+                .logAndRethrowIfActive(uid, OperationType.LIST, path)
+        )
+    }
+
+    suspend fun upsertFile(
+        userId: String,
+        fileId: String,
+        name: String,
+        mimeType: String,
+        sizeBytes: Long,
+        extractedPreview: String,
+        extractedText: String,
+        wordCount: Int,
+        pageCount: Int,
+        isNew: Boolean = true
+    ): Result<Unit> {
+        val path = "users/$userId/files/$fileId"
+        return try {
+            requireUserId(userId)
+            val safeName = name.trim().ifBlank { "Document" }.take(240)
+            val safeMime = mimeType.trim().ifBlank { "application/octet-stream" }.take(120)
+            val safeSize = sizeBytes.coerceIn(0L, 52_428_800L)
+            val safePreview = extractedPreview.take(1000)
+            val safeText = extractedText.take(100_000)
+            val safeWords = wordCount.coerceIn(0, 500_000)
+            val safePages = pageCount.coerceIn(1, 5000)
+
+            val docRef = db.collection("users").document(userId).collection("files").document(fileId)
+            val fullPayload = mapOf(
+                "userId" to userId,
+                "name" to safeName,
+                "mimeType" to safeMime,
+                "sizeBytes" to safeSize,
+                "extractedPreview" to safePreview,
+                "extractedText" to safeText,
+                "wordCount" to safeWords,
+                "pageCount" to safePages,
+                "createdAt" to FieldValue.serverTimestamp(),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            if (isNew || !docRef.get().await().exists()) {
+                docRef.set(fullPayload).await()
+            } else {
+                docRef.update(
+                    mapOf(
+                        "name" to safeName,
+                        "extractedPreview" to safePreview,
+                        "extractedText" to safeText,
+                        "wordCount" to safeWords,
+                        "pageCount" to safePages,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteFile(userId: String, fileId: String): Result<Unit> {
+        val path = "users/$userId/files/$fileId"
+        return try {
+            requireUserId(userId)
+            db.collection("users").document(userId).collection("files")
+                .document(fileId).delete().await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -540,13 +631,27 @@ class FirestoreRepository(
         runId: String,
         status: AgentStatus,
         stepsJson: String,
-        finalSummary: String
+        finalSummary: String,
+        goal: String = "Agent task"
     ): Result<Unit> {
         val path = "users/$userId/agent_runs/$runId"
         return try {
             requireUserId(userId)
-            db.collection("users").document(userId).collection("agent_runs").document(runId)
-                .update(
+            val docRef = db.collection("users").document(userId).collection("agent_runs").document(runId)
+            if (!docRef.get().await().exists()) {
+                docRef.set(
+                    mapOf(
+                        "userId" to userId,
+                        "goal" to goal.trim().ifBlank { "Agent task" }.take(2000),
+                        "status" to status.wireValue,
+                        "stepsJson" to stepsJson.take(50000),
+                        "finalSummary" to finalSummary.take(25000),
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            } else {
+                docRef.update(
                     mapOf(
                         "status" to status.wireValue,
                         "stepsJson" to stepsJson.take(50000),
@@ -554,6 +659,7 @@ class FirestoreRepository(
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 ).await()
+            }
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e

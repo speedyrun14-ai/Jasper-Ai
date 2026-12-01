@@ -80,9 +80,27 @@
       },
       "required": ["userId", "title", "content", "tags", "createdAt", "updatedAt"]
     },
+    "FileRecord": {
+      "title": "FileRecord",
+      "description": "Account-isolated uploaded file metadata and extracted text summary.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "extractedPreview": { "type": "string" },
+        "extractedText": { "type": "string" },
+        "wordCount": { "type": "integer" },
+        "pageCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "mimeType", "sizeBytes", "extractedPreview", "extractedText", "wordCount", "pageCount", "createdAt", "updatedAt"]
+    },
     "AgentRunRecord": {
       "title": "AgentRunRecord",
-      "description": "Auditable multi-step agent execution history.",
+      "description": "Multi-step task execution history.",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
@@ -97,7 +115,7 @@
     },
     "UserSettingsRecord": {
       "title": "UserSettingsRecord",
-      "description": "Per-user synced personalization, intelligence, knowledge, agent, and appearance settings.",
+      "description": "Per-user synced personalization, knowledge, and appearance settings.",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
@@ -143,6 +161,10 @@
     "/users/{userId}/notes/{noteId}": {
       "schema": { "$ref": "#/entities/NoteRecord" },
       "description": "User-isolated notes"
+    },
+    "/users/{userId}/files/{fileId}": {
+      "schema": { "$ref": "#/entities/FileRecord" },
+      "description": "User-isolated uploaded file metadata and extracted text"
     },
     "/users/{userId}/agent_runs/{runId}": {
       "schema": { "$ref": "#/entities/AgentRunRecord" },

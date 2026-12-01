@@ -16,6 +16,7 @@ import com.example.data.local.LocalConversationEntity
 import com.example.data.local.LocalMemoryEntity
 import com.example.data.local.LocalMessageEntity
 import com.example.data.local.LocalNoteEntity
+import com.example.data.local.NotificationPreferences
 import com.example.data.local.SavedDocumentEntity
 import com.example.data.model.AgentStatus
 import com.example.data.model.AgentStep
@@ -29,13 +30,18 @@ import com.example.intelligence.BrainStreamEvent
 import com.example.intelligence.CatalogModelSpec
 import com.example.intelligence.ModelDownloadProgress
 import com.example.intelligence.ToolDescriptor
+import com.example.notifications.DailyNotificationScheduler
+import com.example.notifications.JasperNotificationHelper
+import com.google.firebase.Firebase
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -45,6 +51,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -92,6 +99,10 @@ class JasperViewModel(
     val settings: StateFlow<UserSettingsRecord> = prefsStore.observeLocalSettings(currentUserId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), UserSettingsRecord(userId = currentUserId))
 
+    val notificationPreferences: StateFlow<NotificationPreferences> = prefsStore
+        .observeNotificationPreferences(currentUserId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), NotificationPreferences())
+
     val conversations: StateFlow<List<LocalConversationEntity>> = db.conversationDao()
         .observeConversations(currentUserId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
@@ -127,7 +138,7 @@ class JasperViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
 
     val knowledgeCache: StateFlow<List<KnowledgeCacheEntity>> = db.knowledgeCacheDao()
-        .observeRecentCache()
+        .observeRecentCache(currentUserId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
 
     val errorRecords: StateFlow<List<ErrorRecordEntity>> = db.errorRecordDao()
@@ -178,12 +189,25 @@ class JasperViewModel(
     private var activeAgentJob: Job? = null
     private var activeDownloadJob: Job? = null
     private var messagesSyncJob: Job? = null
+    private val syncJobs = mutableListOf<Job>()
+
+    private fun isSessionActive(): Boolean = runCatching {
+        Firebase.auth.currentUser?.uid == currentUserId
+    }.getOrDefault(false)
 
     val availableTools: List<ToolDescriptor> = app.toolRegistry.availableTools
 
     init {
         syncUserProfile(userDisplayName, userEmail, userPhotoUrl)
         startCloudSyncListeners()
+        syncNotificationScheduleOnInit()
+    }
+
+    private fun syncNotificationScheduleOnInit() {
+        viewModelScope.launch {
+            val prefs = prefsStore.getNotificationPreferencesOnce(currentUserId)
+            DailyNotificationScheduler.syncSchedule(app, currentUserId, prefs)
+        }
     }
 
     private fun syncUserProfile(name: String, email: String?, photoUrl: String?) {
@@ -194,8 +218,11 @@ class JasperViewModel(
     }
 
     private fun startCloudSyncListeners() {
+        syncJobs.forEach { it.cancel() }
+        syncJobs.clear()
+
         // Sync Conversations
-        viewModelScope.launch {
+        syncJobs += viewModelScope.launch {
             firestore.observeConversations(currentUserId)
                 .catch { error ->
                     unwrapAndLogSyncError("conversations", error)
@@ -226,7 +253,7 @@ class JasperViewModel(
         }
 
         // Sync Memories
-        viewModelScope.launch {
+        syncJobs += viewModelScope.launch {
             firestore.observeMemories(currentUserId)
                 .catch { error -> unwrapAndLogSyncError("memories", error) }
                 .collect { remoteList ->
@@ -249,7 +276,7 @@ class JasperViewModel(
         }
 
         // Sync Notes
-        viewModelScope.launch {
+        syncJobs += viewModelScope.launch {
             firestore.observeNotes(currentUserId)
                 .catch { error -> unwrapAndLogSyncError("notes", error) }
                 .collect { remoteList ->
@@ -269,8 +296,34 @@ class JasperViewModel(
                 }
         }
 
+        // Sync Uploaded Files
+        syncJobs += viewModelScope.launch {
+            firestore.observeFiles(currentUserId)
+                .catch { error -> unwrapAndLogSyncError("files", error) }
+                .collect { remoteList ->
+                    val existingUris = db.savedDocumentDao().getDocumentsOnce(currentUserId)
+                        .associate { it.id to it.sourceUri }
+                    db.savedDocumentDao().upsertAll(
+                        remoteList.map { r ->
+                            SavedDocumentEntity(
+                                id = r.id,
+                                userId = r.userId.ifBlank { currentUserId },
+                                name = r.name,
+                                mimeType = r.mimeType,
+                                sizeBytes = r.sizeBytes,
+                                sourceUri = existingUris[r.id] ?: "",
+                                extractedText = r.extractedText,
+                                wordCount = r.wordCount.toInt(),
+                                pageCount = r.pageCount.toInt().coerceAtLeast(1),
+                                createdAtMillis = r.createdAt?.toDate()?.time ?: System.currentTimeMillis()
+                            )
+                        }
+                    )
+                }
+        }
+
         // Sync Agent Runs
-        viewModelScope.launch {
+        syncJobs += viewModelScope.launch {
             firestore.observeAgentRuns(currentUserId)
                 .catch { error -> unwrapAndLogSyncError("agent_runs", error) }
                 .collect { remoteList ->
@@ -292,7 +345,7 @@ class JasperViewModel(
         }
 
         // Sync Settings
-        viewModelScope.launch {
+        syncJobs += viewModelScope.launch {
             firestore.observeSettings(currentUserId)
                 .catch { error -> unwrapAndLogSyncError("settings", error) }
                 .collect { remote ->
@@ -309,8 +362,20 @@ class JasperViewModel(
             .firstOrNull()
         if (firestoreError == null && error is CancellationException) throw error
         val root = firestoreError ?: error
-        Log.w("JasperVM", "Cloud sync error ($area): ${root.message}")
-        recordError(area, "Cloud sync unavailable (using local offline database)", root.localizedMessage ?: "")
+        Log.w("JasperVM", "Sync error ($area): ${root.message}")
+        recordError(area, "Sync paused — using saved offline data", root.localizedMessage ?: "")
+    }
+
+    private fun handleWriteResult(result: Result<Unit>, area: String, fallbackTitle: String) {
+        result.onFailure { error ->
+            val details = error.localizedMessage ?: "Sync error"
+            recordError(area, fallbackTitle, details)
+            val isTransientOffline = !isOnline.value ||
+                (error is FirebaseFirestoreException && error.code == FirebaseFirestoreException.Code.UNAVAILABLE)
+            if (!isTransientOffline) {
+                _errorBanner.value = "Could not sync changes: $details"
+            }
+        }
     }
 
     fun selectConversation(conversationId: String?) {
@@ -382,10 +447,25 @@ class JasperViewModel(
     fun attachFile(uri: Uri, isImage: Boolean) {
         viewModelScope.launch {
             val res = docProcessor.processDocumentUri(currentUserId, uri, isImage)
+            if (!isSessionActive()) return@launch
             res.fold(
                 onSuccess = { processed ->
-                    if (processed.savedDocument != null) {
-                        db.savedDocumentDao().upsert(processed.savedDocument)
+                    val doc = processed.savedDocument
+                    if (doc != null) {
+                        db.savedDocumentDao().upsert(doc)
+                        val remoteRes = firestore.upsertFile(
+                            userId = currentUserId,
+                            fileId = doc.id,
+                            name = doc.name,
+                            mimeType = doc.mimeType,
+                            sizeBytes = doc.sizeBytes,
+                            extractedPreview = processed.attachment.extractedPreview,
+                            extractedText = doc.extractedText,
+                            wordCount = doc.wordCount,
+                            pageCount = doc.pageCount,
+                            isNew = true
+                        )
+                        handleWriteResult(remoteRes, "files", "Failed to sync uploaded file")
                     }
                     _pendingAttachments.value = _pendingAttachments.value + processed.attachment
                     _uiNotice.value = "Attached ${processed.attachment.name}"
@@ -444,7 +524,7 @@ class JasperViewModel(
                 pinned = conversations.value.firstOrNull { it.id == convId }?.pinned ?: false,
                 lastMessagePreview = effectivePrompt.take(160),
                 messageCount = existingCount + 1L,
-                modelUsed = activeModel?.displayName ?: "Fallback Engine",
+                modelUsed = activeModel?.displayName ?: "Standard",
                 createdAtMillis = conversations.value.firstOrNull { it.id == convId }?.createdAtMillis ?: now,
                 updatedAtMillis = now
             )
@@ -472,7 +552,7 @@ class JasperViewModel(
             )
             db.messageDao().upsert(userMsg)
 
-            firestore.createOrUpdateConversation(
+            val convRes = firestore.createOrUpdateConversation(
                 userId = currentUserId,
                 conversationId = convId,
                 title = convEntity.title,
@@ -483,7 +563,9 @@ class JasperViewModel(
                 modelUsed = convEntity.modelUsed,
                 isNew = isNewConv
             )
-            firestore.upsertMessage(
+            handleWriteResult(convRes, "conversations", "Failed to save conversation")
+
+            val msgRes = firestore.upsertMessage(
                 userId = currentUserId,
                 conversationId = convId,
                 messageId = userMsgId,
@@ -496,6 +578,7 @@ class JasperViewModel(
                 errorFlag = false,
                 isNew = true
             )
+            handleWriteResult(msgRes, "messages", "Failed to save message")
 
             runAssistantGeneration(convId, effectivePrompt, attachments, activeModel)
         }
@@ -503,11 +586,12 @@ class JasperViewModel(
 
     private fun submitEditedMessage(original: LocalMessageEntity, newContent: String) {
         if (newContent.isBlank()) return
+        if (_isGenerating.value) return
         viewModelScope.launch {
             val now = System.currentTimeMillis()
             val updated = original.copy(content = newContent, updatedAtMillis = now)
             db.messageDao().upsert(updated)
-            firestore.upsertMessage(
+            val editRes = firestore.upsertMessage(
                 userId = currentUserId,
                 conversationId = original.conversationId,
                 messageId = original.id,
@@ -520,6 +604,7 @@ class JasperViewModel(
                 errorFlag = false,
                 isNew = false
             )
+            handleWriteResult(editRes, "messages", "Failed to update message")
 
             // Remove trailing assistant replies after the edited message and regenerate
             val allMsgs = db.messageDao().getMessagesOnce(currentUserId, original.conversationId)
@@ -527,7 +612,11 @@ class JasperViewModel(
             if (idx >= 0 && idx + 1 < allMsgs.size) {
                 for (trailing in allMsgs.drop(idx + 1)) {
                     db.messageDao().deleteById(currentUserId, trailing.id)
-                    firestore.deleteMessage(currentUserId, original.conversationId, trailing.id)
+                    handleWriteResult(
+                        firestore.deleteMessage(currentUserId, original.conversationId, trailing.id),
+                        "messages",
+                        "Failed to remove outdated reply"
+                    )
                 }
             }
             val activeModel = downloadedModels.value.firstOrNull { it.modelId == settings.value.activeModelId }
@@ -544,7 +633,11 @@ class JasperViewModel(
             val lastMsg = msgs.lastOrNull()
             if (lastMsg != null && lastMsg.role == "assistant") {
                 db.messageDao().deleteById(currentUserId, lastMsg.id)
-                firestore.deleteMessage(currentUserId, convId, lastMsg.id)
+                handleWriteResult(
+                    firestore.deleteMessage(currentUserId, convId, lastMsg.id),
+                    "messages",
+                    "Failed to delete previous reply"
+                )
             }
             val activeModel = downloadedModels.value.firstOrNull { it.modelId == settings.value.activeModelId }
             runAssistantGeneration(convId, lastUser.content, emptyList(), activeModel)
@@ -552,10 +645,15 @@ class JasperViewModel(
     }
 
     fun retryFailedMessage(failedAssistantMsg: LocalMessageEntity) {
+        if (_isGenerating.value) return
         val convId = failedAssistantMsg.conversationId
         viewModelScope.launch {
             db.messageDao().deleteById(currentUserId, failedAssistantMsg.id)
-            firestore.deleteMessage(currentUserId, convId, failedAssistantMsg.id)
+            handleWriteResult(
+                firestore.deleteMessage(currentUserId, convId, failedAssistantMsg.id),
+                "messages",
+                "Failed to remove error message"
+            )
             val msgs = db.messageDao().getMessagesOnce(currentUserId, convId)
             val lastUser = msgs.lastOrNull { it.role == "user" } ?: return@launch
             val activeModel = downloadedModels.value.firstOrNull { it.modelId == settings.value.activeModelId }
@@ -571,6 +669,7 @@ class JasperViewModel(
     ) {
         activeGenerationJob?.cancel()
         activeGenerationJob = viewModelScope.launch {
+            val requestStartMillis = System.currentTimeMillis()
             _isGenerating.value = true
             _generationStatus.value = "Preparing context..."
             _streamingContent.value = ""
@@ -587,7 +686,7 @@ class JasperViewModel(
                 }
 
                 var finalAnswer = ""
-                var finalEngine = "Intelligent Fallback Engine"
+                var finalEngine = "Standard"
                 var finalCitations = emptyList<Citation>()
                 var memoryProposal: String? = null
                 var streamError: String? = null
@@ -621,49 +720,70 @@ class JasperViewModel(
                     }
                 }
 
+                if (!isSessionActive()) return@launch
+
                 if (streamError != null) {
-                    saveAssistantMessage(
-                        convId = convId,
-                        content = "I encountered an error while processing your request: $streamError",
-                        engineMode = "Error",
-                        citations = emptyList(),
-                        errorFlag = true
-                    )
+                    withContext(NonCancellable) {
+                        saveAssistantMessage(
+                            convId = convId,
+                            content = "I encountered an error while processing your request: $streamError",
+                            engineMode = "Error",
+                            citations = emptyList(),
+                            errorFlag = true
+                        )
+                    }
                 } else {
-                    saveAssistantMessage(
-                        convId = convId,
-                        content = finalAnswer,
-                        engineMode = finalEngine,
-                        citations = finalCitations,
-                        errorFlag = false
-                    )
-                    val proposal = memoryProposal
-                    if (!proposal.isNullOrBlank() && settings.value.memoryEnabled) {
-                        addMemory(MemoryType.PREFERENCE, proposal, convId)
-                        _uiNotice.value = "Saved to your Memory"
+                    val savedMsgId = withContext(NonCancellable) {
+                        saveAssistantMessage(
+                            convId = convId,
+                            content = finalAnswer,
+                            engineMode = finalEngine,
+                            citations = finalCitations,
+                            errorFlag = false
+                        )
+                    }
+                    if (isSessionActive()) {
+                        maybeSendResponseReadyNotification(
+                            convId = convId,
+                            previewText = finalAnswer,
+                            destination = JasperNotificationHelper.DESTINATION_CHAT,
+                            uniqueKey = "chat_$savedMsgId",
+                            requestStartMillis = requestStartMillis
+                        )
+                        val proposal = memoryProposal
+                        if (!proposal.isNullOrBlank() && settings.value.memoryEnabled) {
+                            addMemory(MemoryType.PREFERENCE, proposal, convId)
+                            _uiNotice.value = "Saved to your Memory"
+                        }
                     }
                 }
             } catch (e: CancellationException) {
                 val partial = _streamingContent.value.trim()
-                if (partial.isNotBlank()) {
-                    saveAssistantMessage(
-                        convId = convId,
-                        content = "$partial\n\n_Generation stopped._",
-                        engineMode = "Stopped",
-                        citations = emptyList(),
-                        errorFlag = false
-                    )
+                if (partial.isNotBlank() && isSessionActive()) {
+                    withContext(NonCancellable) {
+                        saveAssistantMessage(
+                            convId = convId,
+                            content = "$partial\n\n_Generation stopped._",
+                            engineMode = "Stopped",
+                            citations = emptyList(),
+                            errorFlag = false
+                        )
+                    }
                 }
                 throw e
             } catch (e: Exception) {
                 recordError("generation", "Assistant generation failed", e.localizedMessage ?: "")
-                saveAssistantMessage(
-                    convId = convId,
-                    content = "Unable to complete response: ${e.localizedMessage ?: "Unexpected error"}. Tap Retry to try again.",
-                    engineMode = "Error",
-                    citations = emptyList(),
-                    errorFlag = true
-                )
+                if (isSessionActive()) {
+                    withContext(NonCancellable) {
+                        saveAssistantMessage(
+                            convId = convId,
+                            content = "Unable to complete response: ${e.localizedMessage ?: "Unexpected error"}. Tap Retry to try again.",
+                            engineMode = "Error",
+                            citations = emptyList(),
+                            errorFlag = true
+                        )
+                    }
+                }
             } finally {
                 _isGenerating.value = false
                 _generationStatus.value = ""
@@ -672,13 +792,45 @@ class JasperViewModel(
         }
     }
 
+    private suspend fun maybeSendResponseReadyNotification(
+        convId: String,
+        previewText: String,
+        destination: String,
+        uniqueKey: String,
+        requestStartMillis: Long
+    ) {
+        val prefs = prefsStore.getNotificationPreferencesOnce(currentUserId)
+        if (!prefs.notificationsEnabled || !prefs.responseReadyEnabled) return
+
+        val elapsed = System.currentTimeMillis() - requestStartMillis
+        val isAwayFromApp = !app.isAppInForeground.value
+        val isViewingElsewhere = app.visibleDestination.value != destination ||
+            (destination == JasperNotificationHelper.DESTINATION_CHAT && app.visibleConversationId.value != convId)
+
+        val shouldNotify = (isAwayFromApp && elapsed >= 1_200L) ||
+            (!isAwayFromApp && isViewingElsewhere && elapsed >= 2_500L)
+        if (!shouldNotify) return
+
+        val convTitle = conversations.value.firstOrNull { it.id == convId }?.title ?: "Jasper"
+        JasperNotificationHelper.showResponseReadyNotification(
+            context = app,
+            userId = currentUserId,
+            conversationId = convId,
+            conversationTitle = convTitle,
+            previewText = previewText,
+            destination = destination,
+            uniqueKey = uniqueKey
+        )
+    }
+
     private suspend fun saveAssistantMessage(
         convId: String,
         content: String,
         engineMode: String,
         citations: List<Citation>,
         errorFlag: Boolean
-    ) {
+    ): String {
+        if (!isSessionActive()) return ""
         val now = System.currentTimeMillis()
         val msgId = UUID.randomUUID().toString()
         val citationsJson = citations.toJsonString()
@@ -707,32 +859,41 @@ class JasperViewModel(
                 updatedAtMillis = now
             )
             db.conversationDao().upsert(updatedConv)
-            firestore.createOrUpdateConversation(
-                userId = currentUserId,
-                conversationId = convId,
-                title = updatedConv.title,
-                archived = updatedConv.archived,
-                pinned = updatedConv.pinned,
-                lastMessagePreview = updatedConv.lastMessagePreview,
-                messageCount = updatedConv.messageCount,
-                modelUsed = updatedConv.modelUsed,
-                isNew = false
+            handleWriteResult(
+                firestore.createOrUpdateConversation(
+                    userId = currentUserId,
+                    conversationId = convId,
+                    title = updatedConv.title,
+                    archived = updatedConv.archived,
+                    pinned = updatedConv.pinned,
+                    lastMessagePreview = updatedConv.lastMessagePreview,
+                    messageCount = updatedConv.messageCount,
+                    modelUsed = updatedConv.modelUsed,
+                    isNew = false
+                ),
+                "conversations",
+                "Failed to update conversation"
             )
         }
 
-        firestore.upsertMessage(
-            userId = currentUserId,
-            conversationId = convId,
-            messageId = msgId,
-            role = "assistant",
-            content = content,
-            engineMode = engineMode,
-            citationsJson = citationsJson,
-            attachmentsJson = "[]",
-            agentRunId = "",
-            errorFlag = errorFlag,
-            isNew = true
+        handleWriteResult(
+            firestore.upsertMessage(
+                userId = currentUserId,
+                conversationId = convId,
+                messageId = msgId,
+                role = "assistant",
+                content = content,
+                engineMode = engineMode,
+                citationsJson = citationsJson,
+                attachmentsJson = "[]",
+                agentRunId = "",
+                errorFlag = errorFlag,
+                isNew = true
+            ),
+            "messages",
+            "Failed to save assistant reply"
         )
+        return msgId
     }
 
     fun stopGeneration() {
@@ -837,7 +998,13 @@ class JasperViewModel(
             appendLine("# ${conv?.title ?: "Jasper Conversation"}")
             appendLine()
             msgs.forEach { m ->
-                val speaker = if (m.role == "user") "You" else "Jasper (${m.engineMode})"
+                val speaker = when {
+                    m.role == "user" -> "You"
+                    m.engineMode.isBlank() ||
+                        m.engineMode == "Standard" ||
+                        m.engineMode.contains("Fallback", ignoreCase = true) -> "Jasper"
+                    else -> "Jasper (${m.engineMode})"
+                }
                 appendLine("### $speaker")
                 appendLine(m.content)
                 appendLine()
@@ -990,7 +1157,11 @@ class JasperViewModel(
                 updatedAtMillis = now
             )
             db.noteDao().upsert(entity)
-            firestore.upsertNote(currentUserId, id, cleanTitle, entity.content, entity.tags, isNew = isNew)
+            handleWriteResult(
+                firestore.upsertNote(currentUserId, id, cleanTitle, entity.content, entity.tags, isNew = isNew),
+                "notes",
+                "Failed to sync note"
+            )
             _uiNotice.value = "Note saved"
         }
     }
@@ -998,13 +1169,14 @@ class JasperViewModel(
     fun deleteNote(noteId: String) {
         viewModelScope.launch {
             db.noteDao().deleteById(currentUserId, noteId)
-            firestore.deleteNote(currentUserId, noteId)
+            handleWriteResult(firestore.deleteNote(currentUserId, noteId), "notes", "Failed to delete note")
         }
     }
 
     fun deleteDocument(docId: String) {
         viewModelScope.launch {
             db.savedDocumentDao().deleteById(currentUserId, docId)
+            handleWriteResult(firestore.deleteFile(currentUserId, docId), "files", "Failed to delete file")
         }
     }
 
@@ -1015,6 +1187,7 @@ class JasperViewModel(
         viewModelScope.launch {
             _isSearchingKnowledge.value = true
             val res = app.knowledgeRetrievalEngine.search(
+                userId = currentUserId,
                 query = query,
                 allowOnline = settings.value.webKnowledgeEnabled,
                 isOnline = isOnline.value,
@@ -1030,7 +1203,7 @@ class JasperViewModel(
 
     fun clearKnowledgeCache() {
         viewModelScope.launch {
-            db.knowledgeCacheDao().clearCache()
+            db.knowledgeCacheDao().clearCacheForUser(currentUserId)
             _uiNotice.value = "Offline knowledge cache cleared"
         }
     }
@@ -1043,6 +1216,7 @@ class JasperViewModel(
         if (activeAgentJob?.isActive == true) return
 
         activeAgentJob = viewModelScope.launch {
+            val agentStartMillis = System.currentTimeMillis()
             val runId = UUID.randomUUID().toString()
             val plan = agentEngine.buildPlan(
                 goal = cleanGoal,
@@ -1145,6 +1319,7 @@ class JasperViewModel(
                     )
                 }
 
+                if (!isSessionActive()) return@launch
                 val report = agentEngine.buildFinalReport(cleanGoal, steps, collectedCitations)
                 val finalStepsJson = steps.toJsonString()
                 _activeAgentRun.value = _activeAgentRun.value?.copy(
@@ -1161,63 +1336,87 @@ class JasperViewModel(
                     updatedAtMillis = System.currentTimeMillis()
                 )
                 db.agentRunDao().upsert(doneRun)
-                firestore.updateAgentRun(
-                    userId = currentUserId,
-                    runId = runId,
-                    status = AgentStatus.COMPLETED,
-                    stepsJson = finalStepsJson,
-                    finalSummary = doneRun.finalSummary
+                handleWriteResult(
+                    firestore.updateAgentRun(
+                        userId = currentUserId,
+                        runId = runId,
+                        status = AgentStatus.COMPLETED,
+                        stepsJson = finalStepsJson,
+                        finalSummary = doneRun.finalSummary,
+                        goal = cleanGoal
+                    ),
+                    "agent_runs",
+                    "Failed to save task result"
+                )
+                maybeSendResponseReadyNotification(
+                    convId = "",
+                    previewText = report,
+                    destination = JasperNotificationHelper.DESTINATION_AGENT,
+                    uniqueKey = "agent_$runId",
+                    requestStartMillis = agentStartMillis
                 )
             } catch (e: CancellationException) {
                 _pendingPermissionPrompt.value = null
-                val cancelledSteps = steps.map {
-                    if (it.status == "pending" || it.status == "running" || it.status == "awaiting_permission") {
-                        it.copy(status = "cancelled")
-                    } else it
+                if (isSessionActive()) {
+                    withContext(NonCancellable) {
+                        val cancelledSteps = steps.map {
+                            if (it.status == "pending" || it.status == "running" || it.status == "awaiting_permission") {
+                                it.copy(status = "cancelled")
+                            } else it
+                        }
+                        val stepsJson = cancelledSteps.toJsonString()
+                        _activeAgentRun.value = _activeAgentRun.value?.copy(
+                            status = AgentStatus.CANCELLED,
+                            steps = cancelledSteps
+                        )
+                        db.agentRunDao().upsert(
+                            initialRun.copy(
+                                status = AgentStatus.CANCELLED.wireValue,
+                                stepsJson = stepsJson,
+                                finalSummary = "Task cancelled by user.",
+                                updatedAtMillis = System.currentTimeMillis()
+                            )
+                        )
+                        firestore.updateAgentRun(
+                            userId = currentUserId,
+                            runId = runId,
+                            status = AgentStatus.CANCELLED,
+                            stepsJson = stepsJson,
+                            finalSummary = "Task cancelled by user.",
+                            goal = cleanGoal
+                        )
+                    }
                 }
-                val stepsJson = cancelledSteps.toJsonString()
-                _activeAgentRun.value = _activeAgentRun.value?.copy(
-                    status = AgentStatus.CANCELLED,
-                    steps = cancelledSteps
-                )
-                db.agentRunDao().upsert(
-                    initialRun.copy(
-                        status = AgentStatus.CANCELLED.wireValue,
-                        stepsJson = stepsJson,
-                        finalSummary = "Task cancelled by user.",
-                        updatedAtMillis = System.currentTimeMillis()
-                    )
-                )
-                firestore.updateAgentRun(
-                    userId = currentUserId,
-                    runId = runId,
-                    status = AgentStatus.CANCELLED,
-                    stepsJson = stepsJson,
-                    finalSummary = "Task cancelled by user."
-                )
                 throw e
             } catch (e: Exception) {
                 _pendingPermissionPrompt.value = null
-                val failedStepsJson = steps.toJsonString()
-                _activeAgentRun.value = _activeAgentRun.value?.copy(
-                    status = AgentStatus.FAILED,
-                    finalReport = "Agent task failed: ${e.localizedMessage}"
-                )
-                db.agentRunDao().upsert(
-                    initialRun.copy(
-                        status = AgentStatus.FAILED.wireValue,
-                        stepsJson = failedStepsJson,
-                        finalSummary = e.localizedMessage ?: "Agent execution error",
-                        updatedAtMillis = System.currentTimeMillis()
+                if (isSessionActive()) {
+                    val failedStepsJson = steps.toJsonString()
+                    _activeAgentRun.value = _activeAgentRun.value?.copy(
+                        status = AgentStatus.FAILED,
+                        finalReport = "Agent task failed: ${e.localizedMessage}"
                     )
-                )
-                firestore.updateAgentRun(
-                    userId = currentUserId,
-                    runId = runId,
-                    status = AgentStatus.FAILED,
-                    stepsJson = failedStepsJson,
-                    finalSummary = e.localizedMessage ?: "Agent execution error"
-                )
+                    db.agentRunDao().upsert(
+                        initialRun.copy(
+                            status = AgentStatus.FAILED.wireValue,
+                            stepsJson = failedStepsJson,
+                            finalSummary = e.localizedMessage ?: "Agent execution error",
+                            updatedAtMillis = System.currentTimeMillis()
+                        )
+                    )
+                    handleWriteResult(
+                        firestore.updateAgentRun(
+                            userId = currentUserId,
+                            runId = runId,
+                            status = AgentStatus.FAILED,
+                            stepsJson = failedStepsJson,
+                            finalSummary = e.localizedMessage ?: "Agent execution error",
+                            goal = cleanGoal
+                        ),
+                        "agent_runs",
+                        "Failed to update task error"
+                    )
+                }
             }
         }
     }
@@ -1293,7 +1492,7 @@ class JasperViewModel(
             if (modelId.isBlank()) {
                 localLlmEngine.unloadModel()
                 updateSettings(settings.value.copy(activeModelId = ""))
-                _uiNotice.value = "Switched to Intelligent Fallback Engine"
+                _uiNotice.value = "Switched to Standard Mode"
                 return@launch
             }
             val model = downloadedModels.value.firstOrNull { it.modelId == modelId } ?: return@launch
@@ -1333,6 +1532,66 @@ class JasperViewModel(
         }
     }
 
+    fun updateNotificationPreferences(updated: NotificationPreferences) {
+        viewModelScope.launch {
+            prefsStore.saveNotificationPreferences(currentUserId, updated)
+            DailyNotificationScheduler.syncSchedule(
+                context = app,
+                userId = currentUserId,
+                prefs = updated,
+                forceReschedule = updated.notificationsEnabled && updated.dailyEngagementEnabled
+            )
+        }
+    }
+
+    fun refreshNotificationSchedule() {
+        viewModelScope.launch {
+            val prefs = prefsStore.getNotificationPreferencesOnce(currentUserId)
+            DailyNotificationScheduler.syncSchedule(
+                context = app,
+                userId = currentUserId,
+                prefs = prefs
+            )
+        }
+    }
+
+    fun markNotificationPermissionAsked() {
+        viewModelScope.launch {
+            prefsStore.markNotificationPermissionAsked(currentUserId)
+        }
+    }
+
+    suspend fun prepareForSignOut() {
+        _pendingPermissionPrompt.value?.deferred?.complete(false)
+        _pendingPermissionPrompt.value = null
+        activeGenerationJob?.cancel()
+        activeGenerationJob = null
+        activeAgentJob?.cancel()
+        activeAgentJob = null
+        modelManager.cancelActiveDownload()
+        activeDownloadJob?.cancel()
+        activeDownloadJob = null
+        messagesSyncJob?.cancel()
+        messagesSyncJob = null
+        syncJobs.forEach { it.cancel() }
+        syncJobs.clear()
+
+        localLlmEngine.cancelGeneration()
+        localLlmEngine.unloadModel()
+
+        _isGenerating.value = false
+        _generationStatus.value = ""
+        _streamingContent.value = ""
+        _activeConversationId.value = null
+        _pendingAttachments.value = emptyList()
+        _editingMessage.value = null
+        _activeAgentRun.value = null
+        _errorBanner.value = null
+
+        DailyNotificationScheduler.cancelDailyEngagement(app)
+        app.clearSessionTransientState()
+    }
+
     private fun recordError(area: String, message: String, details: String) {
         viewModelScope.launch {
             db.errorRecordDao().insert(
@@ -1354,5 +1613,8 @@ class JasperViewModel(
         activeAgentJob?.cancel()
         activeDownloadJob?.cancel()
         messagesSyncJob?.cancel()
+        syncJobs.forEach { it.cancel() }
+        syncJobs.clear()
+        localLlmEngine.cancelGeneration()
     }
 }

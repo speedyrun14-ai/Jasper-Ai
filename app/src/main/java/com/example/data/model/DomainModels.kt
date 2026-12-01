@@ -186,6 +186,22 @@ data class NoteRecord(
 
 @Keep
 @IgnoreExtraProperties
+data class FileRecord(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val name: String = "",
+    val mimeType: String = "",
+    val sizeBytes: Long = 0L,
+    val extractedPreview: String = "",
+    val extractedText: String = "",
+    val wordCount: Long = 0L,
+    val pageCount: Long = 1L,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
 data class AgentRunRecord(
     @DocumentId val id: String = "",
     val userId: String = "",

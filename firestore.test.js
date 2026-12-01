@@ -350,3 +350,98 @@ test("Agent runs: terminal state locking enforced, Settings validated", async ()
       })
   );
 });
+
+test("Files: owner CRUD succeeds, cross-user read/write denied, invalid payloads rejected", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const now = new Date(Date.now() - 5000);
+
+  await assertSucceeds(
+    aliceDb
+      .collection("users")
+      .doc(ALICE_UID)
+      .collection("files")
+      .doc("file_1")
+      .set({
+        userId: ALICE_UID,
+        name: "notes.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: 2048,
+        extractedPreview: "Sample summary",
+        extractedText: "Full extracted text for notes.pdf",
+        wordCount: 5,
+        pageCount: 1,
+        createdAt: now,
+        updatedAt: now,
+      })
+  );
+
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("files").get()
+  );
+
+  await assertSucceeds(
+    aliceDb
+      .collection("users")
+      .doc(ALICE_UID)
+      .collection("files")
+      .doc("file_1")
+      .update({
+        name: "renamed_notes.pdf",
+        updatedAt: new Date(Date.now() - 1000),
+      })
+  );
+
+  // Cross-user isolation
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("files").get()
+  );
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("files").doc("file_1").get()
+  );
+  await assertFails(
+    bobDb
+      .collection("users")
+      .doc(ALICE_UID)
+      .collection("files")
+      .doc("file_bob")
+      .set({
+        userId: BOB_UID,
+        name: "stolen.txt",
+        mimeType: "text/plain",
+        sizeBytes: 100,
+        extractedPreview: "",
+        extractedText: "Injected",
+        wordCount: 1,
+        pageCount: 1,
+        createdAt: now,
+        updatedAt: now,
+      })
+  );
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("files").doc("file_1").delete()
+  );
+
+  // Ghost field rejection
+  await assertFails(
+    aliceDb
+      .collection("users")
+      .doc(ALICE_UID)
+      .collection("files")
+      .doc("file_bad")
+      .set({
+        userId: ALICE_UID,
+        name: "bad.txt",
+        mimeType: "text/plain",
+        sizeBytes: 10,
+        extractedPreview: "",
+        extractedText: "hi",
+        wordCount: 1,
+        pageCount: 1,
+        extraSecret: "nope",
+        createdAt: now,
+        updatedAt: now,
+      })
+  );
+});
+

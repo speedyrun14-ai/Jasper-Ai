@@ -116,9 +116,9 @@ fun ModelsScreen(
             colors = TopAppBarDefaults.topAppBarColors(containerColor = JasperSurface),
             title = {
                 Column {
-                    Text("Local Models", style = MaterialTheme.typography.titleMedium)
+                    Text("Offline Models", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "On-device MediaPipe LLM & hardware compatibility",
+                        "Download models for offline conversations",
                         style = MaterialTheme.typography.labelSmall,
                         color = JasperTextSecondary
                     )
@@ -152,7 +152,7 @@ fun ModelsScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
-                            Text("Active Intelligence Engine", style = MaterialTheme.typography.labelMedium, color = JasperTextSecondary)
+                            Text("Current Mode", style = MaterialTheme.typography.labelMedium, color = JasperTextSecondary)
                             Spacer(Modifier.height(6.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -161,14 +161,14 @@ fun ModelsScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = activeDownloaded?.displayName ?: "Intelligent Fallback Engine",
+                                        text = activeDownloaded?.displayName ?: "Standard Mode",
                                         style = MaterialTheme.typography.titleMedium
                                     )
                                     Text(
                                         text = if (activeDownloaded != null) {
-                                            "Real on-device MediaPipe GenAI inference (${activeDownloaded.quantization}). Zero API keys."
+                                            "Using offline model on this device."
                                         } else {
-                                            "Deterministic NLP, math, tools, document extraction, and public knowledge synthesis."
+                                            "Fast built-in responses for questions, writing, math, and files."
                                         },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = JasperTextSecondary
@@ -176,7 +176,7 @@ fun ModelsScreen(
                                 }
                                 if (activeDownloaded != null) {
                                     OutlinedButton(onClick = { onActivateModel("") }) {
-                                        Text("Use Fallback")
+                                        Text("Use Standard Mode")
                                     }
                                 }
                             }
@@ -202,9 +202,9 @@ fun ModelsScreen(
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     text = if (capabilities.supportsMediaPipeLocalLlm) {
-                                        "Device Compatible with On-Device Models"
+                                        "Ready for Offline Models"
                                     } else {
-                                        "Hardware Compatibility Notice"
+                                        "Device Compatibility"
                                     },
                                     style = MaterialTheme.typography.titleSmall
                                 )
@@ -222,7 +222,6 @@ fun ModelsScreen(
                             ) {
                                 HardwareMetricChip("RAM", "${capabilities.availableRamMb}/${capabilities.totalRamMb} MB")
                                 HardwareMetricChip("Storage", "${capabilities.freeStorageMb} MB free")
-                                HardwareMetricChip("ABI", capabilities.supportedAbis.firstOrNull() ?: "unknown")
                             }
                         }
                     }
@@ -282,7 +281,7 @@ fun ModelsScreen(
                             ) {
                                 Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Discover HF")
+                                Text("Refresh List")
                             }
                             OutlinedButton(
                                 onClick = { modelPickerLauncher.launch(arrayOf("*/*")) },
@@ -292,7 +291,7 @@ fun ModelsScreen(
                             ) {
                                 Icon(Icons.Outlined.FileOpen, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Import .task")
+                                Text("Import File")
                             }
                         }
                         if (!discoveryStatus.isNullOrBlank()) {
@@ -316,7 +315,7 @@ fun ModelsScreen(
                 if (downloadedModels.isEmpty()) {
                     item {
                         Text(
-                            "No local model files downloaded yet. You can download a MediaPipe .task model below or import a .task/.bin bundle from device storage.",
+                            "No offline models downloaded yet. Choose a model below or import a compatible model file from your device.",
                             style = MaterialTheme.typography.bodySmall,
                             color = JasperTextMuted
                         )
@@ -369,16 +368,6 @@ fun ModelsScreen(
                                         }
                                     }
                                 }
-                                if (model.sha256Hex.isNotBlank()) {
-                                    Spacer(Modifier.height(6.dp))
-                                    Text(
-                                        text = "SHA-256: ${model.sha256Hex.take(24)}...",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = JasperTextMuted,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
                                 Spacer(Modifier.height(12.dp))
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -412,7 +401,7 @@ fun ModelsScreen(
                 // Catalog Models
                 item {
                     Spacer(Modifier.height(4.dp))
-                    Text("Available Open-Source Models", style = MaterialTheme.typography.titleSmall)
+                    Text("Available Models", style = MaterialTheme.typography.titleSmall)
                 }
 
                 items(catalogModels, key = { it.modelId }) { spec ->
@@ -435,7 +424,7 @@ fun ModelsScreen(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(spec.displayName, style = MaterialTheme.typography.titleSmall)
                                     Text(
-                                        text = "${spec.sizeMb} MB • Min ${spec.minRamMb} MB RAM • ${spec.parameterLabel} ${spec.quantization}",
+                                        text = "${spec.sizeMb} MB • Min ${spec.minRamMb} MB RAM • ${spec.parameterLabel}",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = JasperTextSecondary
                                     )
@@ -446,7 +435,7 @@ fun ModelsScreen(
                                         color = JasperPrimaryContainer
                                     ) {
                                         Text(
-                                            "HF Live",
+                                            "Online",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = JasperAccent,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -478,7 +467,7 @@ fun ModelsScreen(
                             ) {
                                 Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text(if (alreadyDownloaded) "Downloaded" else "Download & Verify")
+                                Text(if (alreadyDownloaded) "Downloaded" else "Download")
                             }
                         }
                     }

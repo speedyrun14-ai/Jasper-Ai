@@ -97,9 +97,9 @@ fun AgentWorkspaceScreen(
     var goalInput by rememberSaveable { mutableStateOf("") }
     var saveToNote by rememberSaveable { mutableStateOf(false) }
 
-    val templates = listOf(
+        val templates = listOf(
         "Research renewable energy and prepare a structured report",
-        "Compare Kotlin Coroutines and Java Threads using docs",
+        "Compare Kotlin Coroutines and Java Threads",
         "Calculate (1450 * 0.18) + 275 and summarize",
         "Analyze my uploaded documents"
     )
@@ -119,7 +119,7 @@ fun AgentWorkspaceScreen(
                 Column {
                     Text("Agent Workspace", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Auditable step-by-step planning & real tool execution",
+                        "Step-by-step research, calculations, and summaries",
                         style = MaterialTheme.typography.labelSmall,
                         color = JasperTextMuted
                     )
@@ -288,7 +288,7 @@ fun AgentWorkspaceScreen(
             if (pastRuns.isNotEmpty()) {
                 item {
                     Text(
-                        "Recent Agent Runs",
+                        "Recent Tasks",
                         style = MaterialTheme.typography.titleSmall,
                         color = JasperTextSecondary
                     )
@@ -343,7 +343,7 @@ fun AgentWorkspaceScreen(
             title = { Text("Permission Required: ${pendingPermission.title}") },
             text = {
                 Text(
-                    "${pendingPermission.description}\n\nTool: ${pendingPermission.toolName}\n\nDo you allow Jasper to execute this action?"
+                    "${pendingPermission.description}\n\nDo you allow Jasper to continue?"
                 )
             },
             confirmButton = {
@@ -396,18 +396,7 @@ private fun AgentTimelineStepRow(step: AgentStep, isLast: Boolean) {
         }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.padding(bottom = if (isLast) 0.dp else 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(step.title, style = MaterialTheme.typography.titleSmall)
-                Spacer(Modifier.width(8.dp))
-                Surface(shape = RoundedCornerShape(6.dp), color = JasperSurfaceVariant) {
-                    Text(
-                        step.toolName,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = JasperTextMuted,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
-                }
-            }
+            Text(step.title, style = MaterialTheme.typography.titleSmall)
             Text(step.description, style = MaterialTheme.typography.bodySmall, color = JasperTextSecondary)
             if (step.outputSummary.isNotBlank()) {
                 Spacer(Modifier.height(4.dp))

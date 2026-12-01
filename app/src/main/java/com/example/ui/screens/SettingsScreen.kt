@@ -1,6 +1,13 @@
 package com.example.ui.screens
 
+import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -35,6 +42,8 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.Public
@@ -59,6 +68,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -74,15 +84,20 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.local.ErrorRecordEntity
 import com.example.data.local.LocalMemoryEntity
+import com.example.data.local.NotificationPreferences
 import com.example.data.model.Conciseness
 import com.example.data.model.MemoryType
 import com.example.data.model.ResponseStyle
 import com.example.data.model.UserSettingsRecord
 import com.example.intelligence.ToolDescriptor
+import com.example.notifications.JasperNotificationHelper
 import com.example.ui.theme.JasperAccent
 import com.example.ui.theme.JasperBackground
 import com.example.ui.theme.JasperError
@@ -95,8 +110,16 @@ import com.example.ui.theme.JasperSurface
 import com.example.ui.theme.JasperSurfaceVariant
 import com.example.ui.theme.JasperTextMuted
 import com.example.ui.theme.JasperTextSecondary
+import com.example.ui.theme.JasperWarning
+import com.example.ui.theme.JasperWarningContainer
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+
+private tailrec fun Context.findHostActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findHostActivity()
+    else -> null
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -107,10 +130,14 @@ fun SettingsScreen(
     userPhotoUrl: String?,
     activeModelLabel: String,
     settings: UserSettingsRecord,
+    notificationPreferences: NotificationPreferences = NotificationPreferences(),
     memories: List<LocalMemoryEntity>,
     availableTools: List<ToolDescriptor>,
     errorRecords: List<ErrorRecordEntity>,
     onUpdateSettings: (UserSettingsRecord) -> Unit,
+    onUpdateNotificationPreferences: (NotificationPreferences) -> Unit = {},
+    onRefreshNotificationSchedule: () -> Unit = {},
+    onMarkNotificationPermissionAsked: () -> Unit = {},
     onAddMemory: (MemoryType, String) -> Unit,
     onUpdateMemory: (LocalMemoryEntity, String, MemoryType) -> Unit,
     onDeleteMemory: (String) -> Unit,
@@ -122,15 +149,44 @@ fun SettingsScreen(
     onSignOut: () -> Unit
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
+
+    var systemNotificationsGranted by remember {
+        mutableStateOf(JasperNotificationHelper.hasNotificationPermission(context))
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        onMarkNotificationPermissionAsked()
+        systemNotificationsGranted = JasperNotificationHelper.hasNotificationPermission(context)
+        if (granted) {
+            onRefreshNotificationSchedule()
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val nowGranted = JasperNotificationHelper.hasNotificationPermission(context)
+                if (nowGranted != systemNotificationsGranted) {
+                    systemNotificationsGranted = nowGranted
+                    if (nowGranted) {
+                        onRefreshNotificationSchedule()
+                    }
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     var showCustomInstructions by remember { mutableStateOf(false) }
     var showMemoryManager by remember { mutableStateOf(false) }
-    var showToolsDialog by remember { mutableStateOf(false) }
-    var showErrorLogsDialog by remember { mutableStateOf(false) }
     var showClearChatsConfirm by remember { mutableStateOf(false) }
     var showSignOutConfirm by remember { mutableStateOf(false) }
-    var showSourcesInfo by remember { mutableStateOf(false) }
+    var showPermissionSettingsDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -143,7 +199,7 @@ fun SettingsScreen(
                 Column {
                     Text("Settings", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Personalization, Memory, Privacy & Engine",
+                        "Personalization, Memory & Preferences",
                         style = MaterialTheme.typography.labelSmall,
                         color = JasperTextSecondary
                     )
@@ -200,11 +256,6 @@ fun SettingsScreen(
                                 if (!userEmail.isNullOrBlank()) {
                                     Text(userEmail, style = MaterialTheme.typography.bodySmall, color = JasperTextSecondary)
                                 }
-                                Text(
-                                    "ID: ${userId.take(12)}...",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = JasperTextMuted
-                                )
                             }
                             OutlinedButton(
                                 onClick = { showSignOutConfirm = true },
@@ -285,20 +336,20 @@ fun SettingsScreen(
                     }
                 }
 
-                // Intelligence & Knowledge Section
+                // Assistant & Knowledge Section
                 item {
-                    SettingsSectionCard(title = "Intelligence & Knowledge") {
+                    SettingsSectionCard(title = "Assistant & Knowledge") {
                         SettingsNavigationRow(
                             icon = Icons.Outlined.Memory,
-                            title = "Local AI Models & Hardware",
-                            subtitle = "Active: $activeModelLabel (No paid API keys required)",
+                            title = "Offline Models",
+                            subtitle = if (activeModelLabel == "Standard") "Standard Assistant" else "Active: $activeModelLabel",
                             onClick = onOpenModels,
                             testTag = "settings_open_models"
                         )
                         HorizontalDivider(color = JasperOutline)
                         SettingsSwitchRow(
-                            title = "Public Knowledge Retrieval",
-                            subtitle = "Query Wikipedia, Wikidata, MDN, DuckDuckGo & Open-Meteo when online",
+                            title = "Online Knowledge Lookup",
+                            subtitle = "Look up up-to-date public information when online",
                             checked = settings.webKnowledgeEnabled,
                             onCheckedChange = { onUpdateSettings(settings.copy(webKnowledgeEnabled = it)) },
                             testTag = "switch_web_knowledge"
@@ -310,38 +361,156 @@ fun SettingsScreen(
                             checked = settings.citationsEnabled,
                             onCheckedChange = { onUpdateSettings(settings.copy(citationsEnabled = it)) }
                         )
-                        HorizontalDivider(color = JasperOutline)
-                        SettingsNavigationRow(
-                            icon = Icons.Outlined.Public,
-                            title = "Free Knowledge Sources Architecture",
-                            subtitle = "Inspect active public knowledge endpoints",
-                            onClick = { showSourcesInfo = true }
-                        )
                     }
                 }
 
-                // Agent & Tools Section
+                // Notifications Section
                 item {
-                    SettingsSectionCard(title = "Agent & Tools") {
+                    SettingsSectionCard(title = "Notifications") {
                         SettingsSwitchRow(
-                            title = "Confirm Sensitive Agent Actions",
-                            subtitle = "Ask permission before saving notes or executing sensitive tools",
+                            title = "Enable Notifications",
+                            subtitle = "Allow Jasper to send helpful daytime reminders and response alerts",
+                            checked = notificationPreferences.notificationsEnabled,
+                            onCheckedChange = { enabled ->
+                                onUpdateNotificationPreferences(
+                                    notificationPreferences.copy(notificationsEnabled = enabled)
+                                )
+                                if (enabled && !systemNotificationsGranted) {
+                                    val hostActivity = context.findHostActivity()
+                                    val canPromptInApp = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                        (!notificationPreferences.permissionAskedOnce ||
+                                            (hostActivity != null && JasperNotificationHelper.shouldShowPermissionRationale(hostActivity)))
+                                    if (canPromptInApp) {
+                                        onMarkNotificationPermissionAsked()
+                                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        showPermissionSettingsDialog = true
+                                    }
+                                }
+                            },
+                            testTag = "switch_notifications_master"
+                        )
+
+                        if (notificationPreferences.notificationsEnabled && !systemNotificationsGranted) {
+                            Spacer(Modifier.height(6.dp))
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = JasperWarningContainer.copy(alpha = 0.7f),
+                                border = BorderStroke(1.dp, JasperWarning.copy(alpha = 0.45f)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("notification_permission_banner")
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.NotificationsOff,
+                                            contentDescription = null,
+                                            tint = JasperWarning,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            text = "Android notification permission is off",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = JasperWarning
+                                        )
+                                    }
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        text = "Jasper respects Android system permissions. Enable notifications in Android Settings whenever you'd like to receive alerts.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Spacer(Modifier.height(8.dp))
+                                    OutlinedButton(
+                                        onClick = {
+                                            val hostActivity = context.findHostActivity()
+                                            val canPrompt = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                                (!notificationPreferences.permissionAskedOnce ||
+                                                    (hostActivity != null && JasperNotificationHelper.shouldShowPermissionRationale(hostActivity)))
+                                            if (canPrompt) {
+                                                onMarkNotificationPermissionAsked()
+                                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                            } else {
+                                                JasperNotificationHelper.openAppNotificationSettings(context)
+                                            }
+                                        },
+                                        modifier = Modifier.testTag("notification_permission_action_button")
+                                    ) {
+                                        Text(
+                                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                                !notificationPreferences.permissionAskedOnce
+                                            ) {
+                                                "Allow Notifications"
+                                            } else {
+                                                "Open Android Settings"
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.height(6.dp))
+                        }
+
+                        HorizontalDivider(color = JasperOutline)
+                        SettingsSwitchRow(
+                            title = "Daily Helpful Suggestions",
+                            subtitle = "3–4 friendly daytime reminders spaced naturally (none at night)",
+                            checked = notificationPreferences.dailyEngagementEnabled && notificationPreferences.notificationsEnabled,
+                            enabled = notificationPreferences.notificationsEnabled,
+                            onCheckedChange = { enabled ->
+                                onUpdateNotificationPreferences(
+                                    notificationPreferences.copy(dailyEngagementEnabled = enabled)
+                                )
+                            },
+                            testTag = "switch_notifications_daily"
+                        )
+                        HorizontalDivider(color = JasperOutline)
+                        SettingsSwitchRow(
+                            title = "Response-Ready Alerts",
+                            subtitle = "Notify when a longer reply or task finishes while you're away",
+                            checked = notificationPreferences.responseReadyEnabled && notificationPreferences.notificationsEnabled,
+                            enabled = notificationPreferences.notificationsEnabled,
+                            onCheckedChange = { enabled ->
+                                onUpdateNotificationPreferences(
+                                    notificationPreferences.copy(responseReadyEnabled = enabled)
+                                )
+                            },
+                            testTag = "switch_notifications_response_ready"
+                        )
+
+                        if (notificationPreferences.notificationsEnabled && systemNotificationsGranted) {
+                            Spacer(Modifier.height(6.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(top = 2.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.NotificationsActive,
+                                    contentDescription = null,
+                                    tint = JasperAccent,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = "Active • Delivery timing respects Android battery and background rules.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = JasperTextSecondary
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Agent & Tasks Section
+                item {
+                    SettingsSectionCard(title = "Agent & Tasks") {
+                        SettingsSwitchRow(
+                            title = "Ask Before Saving Notes",
+                            subtitle = "Confirm before tasks save changes to your notes",
                             checked = settings.confirmActionsEnabled,
                             onCheckedChange = { onUpdateSettings(settings.copy(confirmActionsEnabled = it)) }
-                        )
-                        HorizontalDivider(color = JasperOutline)
-                        SettingsNavigationRow(
-                            icon = Icons.Outlined.Build,
-                            title = "Registered Tools (${availableTools.size})",
-                            subtitle = "Inspect math, unit, date, document, knowledge, and code tools",
-                            onClick = { showToolsDialog = true }
-                        )
-                        HorizontalDivider(color = JasperOutline)
-                        SettingsNavigationRow(
-                            icon = Icons.Outlined.BugReport,
-                            title = "Diagnostics & Error Log",
-                            subtitle = "${errorRecords.size} recorded event(s)",
-                            onClick = { showErrorLogsDialog = true }
                         )
                     }
                 }
@@ -425,8 +594,8 @@ fun SettingsScreen(
                     SettingsSectionCard(title = "Data & Privacy") {
                         SettingsNavigationRow(
                             icon = Icons.Outlined.Download,
-                            title = "Export All User Data (JSON)",
-                            subtitle = "Share conversations, memories, and notes as JSON",
+                            title = "Export My Data (JSON)",
+                            subtitle = "Export conversations, memories, and notes",
                             onClick = {
                                 scope.launch {
                                     val json = onExportAllDataJson()
@@ -442,8 +611,8 @@ fun SettingsScreen(
                         HorizontalDivider(color = JasperOutline)
                         SettingsNavigationRow(
                             icon = Icons.Outlined.Replay,
-                            title = "Revisit Onboarding Guide",
-                            subtitle = "Review Jasper's architecture and capabilities",
+                            title = "Welcome Guide",
+                            subtitle = "Review Jasper's welcome guide and tips",
                             onClick = onReopenOnboarding
                         )
                         HorizontalDivider(color = JasperOutline)
@@ -524,107 +693,11 @@ fun SettingsScreen(
         )
     }
 
-    if (showToolsDialog) {
-        AlertDialog(
-            onDismissRequest = { showToolsDialog = false },
-            title = { Text("Registered Tools (${availableTools.size})") },
-            text = {
-                Column(
-                    modifier = Modifier
-                        .height(340.dp)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    availableTools.forEach { tool ->
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = JasperSurfaceVariant,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.padding(10.dp)) {
-                                Text("${tool.name} (${tool.category})", style = MaterialTheme.typography.labelLarge, color = JasperAccent)
-                                Text(tool.description, style = MaterialTheme.typography.bodySmall)
-                                Text(
-                                    "Network: ${if (tool.requiresNetwork) "Required" else "Offline"} • Confirm: ${if (tool.requiresUserConfirmation) "Yes" else "Auto"}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = JasperTextMuted
-                                )
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showToolsDialog = false }) { Text("Close") }
-            }
-        )
-    }
-
-    if (showErrorLogsDialog) {
-        AlertDialog(
-            onDismissRequest = { showErrorLogsDialog = false },
-            title = { Text("Diagnostics Log") },
-            text = {
-                Column(
-                    modifier = Modifier
-                        .height(300.dp)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    if (errorRecords.isEmpty()) {
-                        Text("No errors logged in this account.", style = MaterialTheme.typography.bodySmall, color = JasperTextSecondary)
-                    } else {
-                        errorRecords.take(25).forEach { rec ->
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = JasperSurfaceVariant,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(modifier = Modifier.padding(10.dp)) {
-                                    Text("[${rec.area}] ${rec.message}", style = MaterialTheme.typography.labelMedium)
-                                    if (rec.details.isNotBlank()) {
-                                        Text(rec.details, style = MaterialTheme.typography.bodySmall, color = JasperTextMuted)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showErrorLogsDialog = false }) { Text("Close") }
-            }
-        )
-    }
-
-    if (showSourcesInfo) {
-        AlertDialog(
-            onDismissRequest = { showSourcesInfo = false },
-            title = { Text("Public Knowledge Sources") },
-            text = {
-                Text(
-                    "Jasper integrates real, no-key public knowledge endpoints:\n\n" +
-                        "• Wikipedia REST & Search API (encyclopedic facts & summaries)\n" +
-                        "• Wikidata Entity Search API (structured facts)\n" +
-                        "• MDN Web Docs API (programming & web standards)\n" +
-                        "• DuckDuckGo Instant Answer API (quick topic definitions)\n" +
-                        "• Open-Meteo Geocoding & Forecast API (real-time weather)\n" +
-                        "• Hugging Face Hub API (open-source LiteRT/MediaPipe models)\n\n" +
-                        "Retrieved entries are cached in Room so you can review them offline.",
-                    style = MaterialTheme.typography.bodySmall
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { showSourcesInfo = false }) { Text("Done") }
-            }
-        )
-    }
-
     if (showClearChatsConfirm) {
         AlertDialog(
             onDismissRequest = { showClearChatsConfirm = false },
             title = { Text("Clear All Conversations?") },
-            text = { Text("This removes all saved conversations and messages from both this device and Cloud Firestore.") },
+            text = { Text("This permanently removes all saved conversations and messages from your account.") },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -658,6 +731,35 @@ fun SettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showSignOutConfirm = false }) { Text("Cancel") }
+            }
+        )
+    }
+
+    if (showPermissionSettingsDialog) {
+        AlertDialog(
+            onDismissRequest = { showPermissionSettingsDialog = false },
+            title = { Text("Enable Notifications in Android Settings") },
+            text = {
+                Text(
+                    "Notification permission is currently disabled for Jasper on this device. To receive helpful daytime suggestions or response-ready alerts, open Android Notification Settings and turn on notifications for Jasper."
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showPermissionSettingsDialog = false
+                        JasperNotificationHelper.openAppNotificationSettings(context)
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = JasperPrimary,
+                        contentColor = JasperOnPrimary
+                    )
+                ) {
+                    Text("Open Settings")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPermissionSettingsDialog = false }) { Text("Not Now") }
             }
         )
     }
@@ -857,6 +959,7 @@ private fun SettingsSwitchRow(
     subtitle: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
     testTag: String? = null
 ) {
     Row(
@@ -866,12 +969,17 @@ private fun SettingsSwitchRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = if (enabled) MaterialTheme.colorScheme.onSurface else JasperTextMuted
+            )
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = JasperTextSecondary)
         }
         Spacer(Modifier.width(12.dp))
         Switch(
             checked = checked,
+            enabled = enabled,
             onCheckedChange = onCheckedChange,
             modifier = if (testTag != null) Modifier.testTag(testTag) else Modifier
         )

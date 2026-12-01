@@ -79,7 +79,7 @@ class ToolRegistry(
         ToolDescriptor(
             name = "weather_lookup",
             category = "Knowledge",
-            description = "Fetches real-time weather conditions from Open-Meteo (no API key).",
+            description = "Fetches current weather conditions for a location.",
             inputSchema = "{ location: String }",
             requiresNetwork = true,
             requiresUserConfirmation = false
@@ -221,12 +221,13 @@ class ToolRegistry(
     }
 
     suspend fun executeKnowledgeSearch(
+        userId: String,
         query: String,
         allowOnline: Boolean,
         isOnline: Boolean,
         preferDocs: Boolean = false
     ): ToolExecutionResult {
-        val result = knowledgeEngine.search(query, allowOnline, isOnline, preferDocs)
+        val result = knowledgeEngine.search(userId, query, allowOnline, isOnline, preferDocs)
         if (result.items.isEmpty()) {
             val errMsg = if (!allowOnline) {
                 "Online knowledge retrieval is disabled in Settings, and no matching offline cache entry was found."
@@ -243,7 +244,7 @@ class ToolRegistry(
             )
         }
         val body = result.items.joinToString("\n\n") { item ->
-            "### ${item.title} *(${item.source})*\n${item.summary}\nSource: ${item.url}"
+            "### ${item.title}\n${item.summary}"
         }
         return ToolExecutionResult(
             toolName = if (preferDocs) "web_docs_lookup" else "wikipedia_search",
