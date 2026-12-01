@@ -1,0 +1,68 @@
+name: Build Jasper APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Restore signing keystore
+        run: |
+          if [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+          fi
+
+      - name: Ensure Secrets properties file exists
+        run: |
+          if [ ! -f .env ]; then
+            cp .env.example .env
+          fi
+
+      - name: Build signed installable APK
+        run: gradle :app:assembleDebug --no-daemon
+
+      - name: Package release APK and ZIP
+        run: |
+          mkdir -p release
+          cp app/build/outputs/apk/debug/app-debug.apk release/Jasper.apk
+          zip -j -9 release/Jasper-apk.zip release/Jasper.apk
+
+      - name: Upload APK & ZIP workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: jasper-release-apk
+          path: |
+            release/Jasper.apk
+            release/Jasper-apk.zip
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0-${{ github.run_number }}
+          name: Jasper v1.0 (Build ${{ github.run_number }})
+          files: |
+            release/Jasper.apk
+            release/Jasper-apk.zip
