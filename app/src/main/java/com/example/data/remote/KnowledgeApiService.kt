@@ -40,8 +40,9 @@ data class DiscoveredHfModel(
 
 class KnowledgeApiService(
     private val client: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(12, TimeUnit.SECONDS)
-        .readTimeout(18, TimeUnit.SECONDS)
+        .connectionPool(okhttp3.ConnectionPool(5, 5, TimeUnit.MINUTES))
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(14, TimeUnit.SECONDS)
         .build()
 ) {
     private val userAgent = "JasperAssistant/1.0 (Android; Personal Knowledge Client)"

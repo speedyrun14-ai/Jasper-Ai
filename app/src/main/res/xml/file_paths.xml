@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path
+        name="camera_images"
+        path="camera/" />
+    <files-path
+        name="attachments"
+        path="jasper_attachments/" />
+    <files-path
+        name="generated_images"
+        path="jasper_generated/" />
+    <files-path
+        name="generated_docs"
+        path="jasper_docs/" />
+</paths>

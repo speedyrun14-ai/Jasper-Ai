@@ -4,36 +4,17 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.automirrored.outlined.Chat
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Memory
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,21 +25,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.example.JasperApplication
 import com.example.auth.authStateFlow
 import com.example.auth.signOut
@@ -68,134 +46,130 @@ import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.ChatScreen
 import com.example.ui.screens.JasperSplashScreen
 import com.example.ui.screens.KnowledgeHubScreen
-import com.example.ui.screens.ModelsScreen
-import com.example.ui.screens.OnboardingScreen
+import com.example.ui.screens.PostAuthSetupScreen
 import com.example.ui.screens.SettingsScreen
-import com.example.ui.theme.JasperAccent
+import com.example.ui.screens.settings.SettingsSection
 import com.example.ui.theme.JasperBackground
 import com.example.ui.theme.JasperPrimary
-import com.example.ui.theme.JasperPrimaryContainer
-import com.example.ui.theme.JasperSurface
-import com.example.ui.theme.JasperTextSecondary
+import com.example.ui.theme.JasperSurfaceContainerHigh
+import com.example.ui.theme.JasperTextPrimary
 import com.example.ui.theme.JasperTheme
 import com.example.viewmodel.JasperViewModel
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.auth
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
 @Serializable data object ChatRoute
 @Serializable data object AgentRoute
 @Serializable data object KnowledgeRoute
-@Serializable data object ModelsRoute
-@Serializable data object SettingsRoute
-
-private data class TopDestination<T : Any>(
-    val route: T,
-    val label: String,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector,
-    val testTag: String
-)
-
-private val topDestinations = listOf(
-    TopDestination(
-        route = ChatRoute,
-        label = "Chat",
-        selectedIcon = Icons.AutoMirrored.Filled.Chat,
-        unselectedIcon = Icons.AutoMirrored.Outlined.Chat,
-        testTag = "nav_chat"
-    ),
-    TopDestination(
-        route = AgentRoute,
-        label = "Agent",
-        selectedIcon = Icons.Filled.AutoAwesome,
-        unselectedIcon = Icons.Outlined.AutoAwesome,
-        testTag = "nav_agent"
-    ),
-    TopDestination(
-        route = KnowledgeRoute,
-        label = "Knowledge",
-        selectedIcon = Icons.AutoMirrored.Filled.MenuBook,
-        unselectedIcon = Icons.AutoMirrored.Outlined.MenuBook,
-        testTag = "nav_knowledge"
-    ),
-    TopDestination(
-        route = ModelsRoute,
-        label = "Models",
-        selectedIcon = Icons.Filled.Memory,
-        unselectedIcon = Icons.Outlined.Memory,
-        testTag = "nav_models"
-    ),
-    TopDestination(
-        route = SettingsRoute,
-        label = "Settings",
-        selectedIcon = Icons.Filled.Settings,
-        unselectedIcon = Icons.Outlined.Settings,
-        testTag = "nav_settings"
-    )
-)
+@Serializable data class SettingsRoute(val openOfflineAi: Boolean = false)
 
 @Composable
 fun JasperApp() {
     val context = LocalContext.current
     val app = context.applicationContext as JasperApplication
-    val currentUser by remember { Firebase.auth.authStateFlow() }
-        .collectAsStateWithLifecycle(initialValue = Firebase.auth.currentUser)
+    var currentUser by remember { mutableStateOf<FirebaseUser?>(null) }
+    var authResolved by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        val auth = withContext(Dispatchers.IO) {
+            if (FirebaseApp.getApps(context).isEmpty()) {
+                FirebaseApp.initializeApp(context)
+            }
+            Firebase.auth
+        }
+        currentUser = auth.currentUser
+        authResolved = true
+        auth.authStateFlow().collect { currentUser = it }
+    }
 
     var showSplash by rememberSaveable { mutableStateOf(true) }
 
-    if (showSplash) {
-        JasperTheme {
-            JasperSplashScreen(onFinished = { showSplash = false })
-        }
-        return
-    }
-
-    val user = currentUser
-    if (user == null) {
-        JasperTheme {
-            AuthScreen(onAuthSuccess = { /* authStateFlow updates automatically */ })
-        }
-        return
-    }
-
-    key(user.uid) {
-        val vm: JasperViewModel = viewModel(
-            key = user.uid,
-            factory = viewModelFactory {
-                initializer {
-                    JasperViewModel(
-                        app = app,
-                        currentUserId = user.uid,
-                        userDisplayName = user.displayName ?: "Jasper User",
-                        userEmail = user.email,
-                        userPhotoUrl = user.photoUrl?.toString()
-                    )
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(JasperBackground)
+    ) {
+        Crossfade(
+            targetState = showSplash,
+            animationSpec = tween(durationMillis = 260),
+            label = "jasper_splash_transition"
+        ) { splashVisible ->
+            if (splashVisible) {
+                JasperTheme(fontScale = 1.0f) {
+                    JasperSplashScreen(onFinished = { showSplash = false })
                 }
-            }
-        )
-
-        val settings by vm.settings.collectAsStateWithLifecycle()
-        val onboardingDone by vm.onboardingDone.collectAsStateWithLifecycle()
-
-        JasperTheme(fontScale = settings.fontScale.toFloat().coerceIn(0.85f, 1.35f)) {
-            var pendingOpenModelsAfterOnboarding by remember { mutableStateOf(false) }
-
-            if (!onboardingDone) {
-                OnboardingScreen(
-                    onComplete = { vm.completeOnboarding() },
-                    onOpenModelsAfterOnboarding = { pendingOpenModelsAfterOnboarding = true }
+            } else if (!authResolved) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(JasperBackground)
                 )
             } else {
-                AuthenticatedJasperShell(
-                    userId = user.uid,
-                    userDisplayName = user.displayName ?: "Jasper User",
-                    userEmail = user.email,
-                    userPhotoUrl = user.photoUrl?.toString(),
-                    vm = vm,
-                    initialOpenModels = pendingOpenModelsAfterOnboarding,
-                    onConsumedInitialOpenModels = { pendingOpenModelsAfterOnboarding = false }
-                )
+                val user = currentUser
+                if (user == null) {
+                    JasperTheme(fontScale = 1.0f) {
+                        AuthScreen(onAuthSuccess = { /* authStateFlow updates automatically */ })
+                    }
+                } else {
+                    key(user.uid) {
+                        val vm: JasperViewModel = viewModel(
+                            key = user.uid,
+                            factory = viewModelFactory {
+                                initializer {
+                                    JasperViewModel(
+                                        app = app,
+                                        currentUserId = user.uid,
+                                        userDisplayName = user.displayName ?: "Jasper User",
+                                        userEmail = user.email,
+                                        userPhotoUrl = user.photoUrl?.toString()
+                                    )
+                                }
+                            }
+                        )
+
+                        val onboardingDone by vm.onboardingDone.collectAsStateWithLifecycle()
+                        val deviceQwenPrefs by vm.deviceQwenPrefs.collectAsStateWithLifecycle()
+                        val downloadProgress by vm.downloadProgress.collectAsStateWithLifecycle()
+                        val sharedQwen3Model by vm.sharedQwen3Model.collectAsStateWithLifecycle()
+                        val notificationPreferences by vm.notificationPreferences.collectAsStateWithLifecycle()
+                        val deviceCapabilities by vm.deviceCapabilities.collectAsStateWithLifecycle()
+
+                        JasperTheme(fontScale = 1.0f) {
+                            if (!onboardingDone) {
+                                PostAuthSetupScreen(
+                                    deviceQwenPrefs = deviceQwenPrefs,
+                                    downloadProgress = downloadProgress,
+                                    sharedModelReady = sharedQwen3Model != null,
+                                    permissionAskedOnce = notificationPreferences.permissionAskedOnce,
+                                    deviceCapabilities = deviceCapabilities,
+                                    onStartAutoSetup = vm::startOnboardingOfflineSetup,
+                                    onConfirmDownload = { vm.confirmAndDownloadModel() },
+                                    onSkipDownload = vm::skipOfflineDownload,
+                                    onToggleWifiOnly = vm::setWifiOnlyDownload,
+                                    onUseMobileData = vm::switchToMobileDataAndResumeDownload,
+                                    onPauseDownload = vm::pauseQwen3Download,
+                                    onResumeOrRetryDownload = vm::resumeOrRetryQwen3Download,
+                                    onMarkNotificationPermissionAsked = vm::markNotificationPermissionAsked,
+                                    onRefreshNotificationSchedule = vm::refreshNotificationSchedule,
+                                    onComplete = { vm.completeOnboarding() }
+                                )
+                            } else {
+                                AuthenticatedJasperShell(
+                                    userId = user.uid,
+                                    userDisplayName = user.displayName ?: "Jasper User",
+                                    userEmail = user.email,
+                                    userPhotoUrl = user.photoUrl?.toString(),
+                                    vm = vm
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -207,9 +181,7 @@ private fun AuthenticatedJasperShell(
     userDisplayName: String,
     userEmail: String?,
     userPhotoUrl: String?,
-    vm: JasperViewModel,
-    initialOpenModels: Boolean,
-    onConsumedInitialOpenModels: () -> Unit
+    vm: JasperViewModel
 ) {
     val context = LocalContext.current
     val app = context.applicationContext as JasperApplication
@@ -228,8 +200,12 @@ private fun AuthenticatedJasperShell(
     val activeConversationId by vm.activeConversationId.collectAsStateWithLifecycle()
     val activeMessages by vm.activeMessages.collectAsStateWithLifecycle()
     val pendingAttachments by vm.pendingAttachments.collectAsStateWithLifecycle()
+    val isUploadingAttachment by vm.isUploadingAttachment.collectAsStateWithLifecycle()
     val editingMessage by vm.editingMessage.collectAsStateWithLifecycle()
     val isGenerating by vm.isGenerating.collectAsStateWithLifecycle()
+    val isGeneratingImage by vm.isGeneratingImage.collectAsStateWithLifecycle()
+    val imageQuotaStatus by vm.imageQuotaStatus.collectAsStateWithLifecycle()
+    val imageGatewayUrl by vm.imageGatewayUrl.collectAsStateWithLifecycle()
     val generationStatus by vm.generationStatus.collectAsStateWithLifecycle()
     val streamingContent by vm.streamingContent.collectAsStateWithLifecycle()
     val errorBanner by vm.errorBanner.collectAsStateWithLifecycle()
@@ -245,40 +221,40 @@ private fun AuthenticatedJasperShell(
     val explorerResults by vm.knowledgeExplorerResults.collectAsStateWithLifecycle()
     val isSearchingKnowledge by vm.isSearchingKnowledge.collectAsStateWithLifecycle()
 
-    val capabilities by vm.deviceCapabilities.collectAsStateWithLifecycle()
-    val downloadedModels by vm.downloadedModels.collectAsStateWithLifecycle()
-    val catalogModels by vm.catalogModels.collectAsStateWithLifecycle()
-    val downloadProgress by vm.downloadProgress.collectAsStateWithLifecycle()
-    val discoveryStatus by vm.discoveryStatus.collectAsStateWithLifecycle()
-
     val memories by vm.memories.collectAsStateWithLifecycle()
-    val errorRecords by vm.errorRecords.collectAsStateWithLifecycle()
+    val bookmarkedMessages by vm.bookmarkedMessages.collectAsStateWithLifecycle()
+    val sharedQwen3Model by vm.sharedQwen3Model.collectAsStateWithLifecycle()
+    val sharedOfflineModels by vm.sharedOfflineModels.collectAsStateWithLifecycle()
+    val catalogModels by vm.catalogModels.collectAsStateWithLifecycle()
+    val deviceQwenPrefs by vm.deviceQwenPrefs.collectAsStateWithLifecycle()
+    val qwen3DownloadProgress by vm.downloadProgress.collectAsStateWithLifecycle()
+    val deviceCapabilities by vm.deviceCapabilities.collectAsStateWithLifecycle()
+    val aiDiagnostics by vm.aiDiagnostics.collectAsStateWithLifecycle()
+    val loadedOfflineModelId by vm.loadedOfflineModelId.collectAsStateWithLifecycle()
 
     val pendingLaunchTarget by app.pendingNotificationLaunch.collectAsStateWithLifecycle()
 
+    var permissionRefreshTick by remember { mutableStateOf(0) }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         vm.markNotificationPermissionAsked()
+        permissionRefreshTick++
         if (granted) {
             vm.refreshNotificationSchedule()
         }
     }
 
-    LaunchedEffect(userId, notificationPreferences.notificationsEnabled, notificationPreferences.permissionAskedOnce) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+    val showNotificationPermissionBanner = remember(
+        userId,
+        notificationPreferences.notificationsEnabled,
+        notificationPreferences.permissionAskedOnce,
+        permissionRefreshTick
+    ) {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             notificationPreferences.notificationsEnabled &&
             !notificationPreferences.permissionAskedOnce &&
             !JasperNotificationHelper.hasNotificationPermission(context)
-        ) {
-            vm.markNotificationPermissionAsked()
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
-
-    val activeModelLabel = remember(downloadedModels, settings.activeModelId) {
-        downloadedModels.firstOrNull { it.modelId == settings.activeModelId }?.displayName
-            ?: "Standard"
     }
 
     LaunchedEffect(uiNotice) {
@@ -289,13 +265,19 @@ private fun AuthenticatedJasperShell(
         }
     }
 
-    fun navigateTopLevel(route: Any) {
+    fun openSecondaryRoute(route: Any) {
         navController.navigate(route) {
-            popUpTo(navController.graph.findStartDestination().id) {
-                saveState = true
-            }
             launchSingleTop = true
-            restoreState = true
+        }
+    }
+
+    fun returnToChat() {
+        val popped = navController.popBackStack(ChatRoute, inclusive = false)
+        if (!popped) {
+            navController.navigate(ChatRoute) {
+                popUpTo(ChatRoute) { inclusive = true }
+                launchSingleTop = true
+            }
         }
     }
 
@@ -304,7 +286,6 @@ private fun AuthenticatedJasperShell(
             currentDestination?.hasRoute(AgentRoute::class) == true -> JasperNotificationHelper.DESTINATION_AGENT
             currentDestination?.hasRoute(ChatRoute::class) == true -> JasperNotificationHelper.DESTINATION_CHAT
             currentDestination?.hasRoute(KnowledgeRoute::class) == true -> "knowledge"
-            currentDestination?.hasRoute(ModelsRoute::class) == true -> "models"
             currentDestination?.hasRoute(SettingsRoute::class) == true -> "settings"
             else -> JasperNotificationHelper.DESTINATION_CHAT
         }
@@ -316,228 +297,214 @@ private fun AuthenticatedJasperShell(
         val accountMatches = target.userId.isBlank() || target.userId == userId
         if (accountMatches) {
             when (target.destination) {
-                JasperNotificationHelper.DESTINATION_AGENT -> {
-                    navigateTopLevel(AgentRoute)
-                }
+                JasperNotificationHelper.DESTINATION_AGENT -> openSecondaryRoute(AgentRoute)
+                JasperNotificationHelper.DESTINATION_OFFLINE_AI -> openSecondaryRoute(SettingsRoute(openOfflineAi = true))
                 else -> {
                     if (target.conversationId.isNotBlank()) {
                         vm.selectConversation(target.conversationId)
                         JasperNotificationHelper.cancelResponseReadyNotification(context, target.conversationId)
                     }
-                    navigateTopLevel(ChatRoute)
+                    returnToChat()
                 }
             }
         }
         app.consumeNotificationLaunchTarget()
     }
 
-    LaunchedEffect(initialOpenModels) {
-        if (initialOpenModels) {
-            onConsumedInitialOpenModels()
-            navigateTopLevel(ModelsRoute)
-        }
+    val performSignOut: () -> Unit = {
+        signOut(
+            credentialManager = credentialManager,
+            scope = scope,
+            onBeforeFirebaseSignOut = { vm.prepareForSignOut() }
+        )
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val isWideScreen = maxWidth >= 600.dp
-
+    JasperTheme(fontScale = settings.fontScale.toFloat()) {
         Scaffold(
             containerColor = JasperBackground,
-            snackbarHost = { SnackbarHost(snackbarHostState) },
-            bottomBar = {
-                if (!isWideScreen) {
-                    NavigationBar(
-                        containerColor = JasperSurface,
-                        windowInsets = WindowInsets.navigationBars
-                    ) {
-                        topDestinations.forEach { dest ->
-                            val selected = currentDestination?.hasRoute(dest.route::class) == true
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { navigateTopLevel(dest.route) },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                        contentDescription = dest.label
-                                    )
-                                },
-                                label = { Text(dest.label) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = JasperAccent,
-                                    selectedTextColor = JasperAccent,
-                                    indicatorColor = JasperPrimaryContainer,
-                                    unselectedIconColor = JasperTextSecondary,
-                                    unselectedTextColor = JasperTextSecondary
-                                ),
-                                modifier = Modifier.testTag(dest.testTag)
-                            )
-                        }
-                    }
+            contentWindowInsets = WindowInsets(0),
+            snackbarHost = {
+                SnackbarHost(snackbarHostState) { data ->
+                    Snackbar(
+                        snackbarData = data,
+                        containerColor = JasperSurfaceContainerHigh,
+                        contentColor = JasperTextPrimary,
+                        actionColor = JasperPrimary
+                    )
                 }
             }
         ) { innerPadding ->
-            Row(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
-                if (isWideScreen) {
-                    NavigationRail(
-                        containerColor = JasperSurface,
-                        modifier = Modifier.fillMaxHeight()
-                    ) {
-                        topDestinations.forEach { dest ->
-                            val selected = currentDestination?.hasRoute(dest.route::class) == true
-                            NavigationRailItem(
-                                selected = selected,
-                                onClick = { navigateTopLevel(dest.route) },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                        contentDescription = dest.label
-                                    )
-                                },
-                                label = { Text(dest.label) },
-                                colors = NavigationRailItemDefaults.colors(
-                                    selectedIconColor = JasperAccent,
-                                    selectedTextColor = JasperAccent,
-                                    indicatorColor = JasperPrimaryContainer,
-                                    unselectedIconColor = JasperTextSecondary,
-                                    unselectedTextColor = JasperTextSecondary
-                                ),
-                                modifier = Modifier.testTag(dest.testTag)
-                            )
-                        }
-                    }
+            NavHost(
+                navController = navController,
+                startDestination = ChatRoute
+            ) {
+                composable<ChatRoute> {
+                    ChatScreen(
+                        userDisplayName = userDisplayName,
+                        userEmail = userEmail,
+                        userPhotoUrl = userPhotoUrl,
+                        conversations = conversations,
+                        activeConversationId = activeConversationId,
+                        messages = activeMessages,
+                        pendingAttachments = pendingAttachments,
+                        editingMessage = editingMessage,
+                        activeModelLabel = if (!isOnline && sharedQwen3Model != null) {
+                            "Offline"
+                        } else {
+                            "Standard"
+                        },
+                        settings = settings,
+                        isOnline = isOnline,
+                        isGenerating = isGenerating,
+                        isUploadingAttachment = isUploadingAttachment,
+                        generationStatus = generationStatus,
+                        streamingContent = streamingContent,
+                        errorBanner = errorBanner,
+                        onDismissError = vm::dismissError,
+                        onSelectConversation = vm::selectConversation,
+                        onNewChat = vm::startNewChat,
+                        onSendMessage = vm::sendMessage,
+                        onStopGeneration = vm::stopGeneration,
+                        onRegenerate = vm::regenerateLastResponse,
+                        onRetryFailed = vm::retryFailedMessage,
+                        onFeedbackMessage = vm::toggleMessageFeedback,
+                        onToggleBookmark = vm::toggleMessageBookmark,
+                        onBeginEditMessage = vm::beginEditMessage,
+                        onCancelEdit = vm::cancelEditMessage,
+                        onAttachUri = vm::attachFile,
+                        onRemoveAttachment = vm::removePendingAttachment,
+                        onRenameConversation = vm::renameConversation,
+                        onTogglePin = vm::togglePinConversation,
+                        onToggleArchive = vm::toggleArchiveConversation,
+                        onDeleteConversation = vm::deleteConversation,
+                        onExportConversation = vm::exportConversationAsMarkdown,
+                        onOpenAgent = { openSecondaryRoute(AgentRoute) },
+                        onOpenKnowledge = { openSecondaryRoute(KnowledgeRoute) },
+                        onOpenSettings = { openSecondaryRoute(SettingsRoute()) },
+                        onSignOut = performSignOut,
+                        showNotificationPermissionBanner = showNotificationPermissionBanner,
+                        onAllowNotificationPermission = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                        },
+                        onDismissNotificationPermission = {
+                            vm.markNotificationPermissionAsked()
+                        },
+                        sharedQwen3Model = sharedQwen3Model,
+                        deviceQwenPrefs = deviceQwenPrefs,
+                        qwen3DownloadProgress = qwen3DownloadProgress,
+                        onOpenOfflineAiSettings = { openSecondaryRoute(SettingsRoute(openOfflineAi = true)) },
+                        onPauseQwen3Download = vm::pauseQwen3Download,
+                        onResumeQwen3Download = vm::resumeOrRetryQwen3Download,
+                        onDismissQwen3Banner = vm::dismissQwen3Banner,
+                        onCancelQwen3Download = vm::cancelModelDownload,
+                        onUseMobileDataDownload = vm::switchToMobileDataAndResumeDownload,
+                        isGeneratingImage = isGeneratingImage,
+                        imageQuotaStatus = imageQuotaStatus,
+                        onSaveImageToGallery = vm::saveGeneratedImageToGallery,
+                        onSaveGeneratedFile = vm::saveGeneratedFileToUri
+                    )
                 }
-
-                Box(modifier = Modifier.weight(1f).fillMaxSize()) {
-                    NavHost(
-                        navController = navController,
-                        startDestination = ChatRoute
-                    ) {
-                        composable<ChatRoute> {
-                            ChatScreen(
-                                isWideScreen = isWideScreen,
-                                conversations = conversations,
-                                activeConversationId = activeConversationId,
-                                messages = activeMessages,
-                                pendingAttachments = pendingAttachments,
-                                editingMessage = editingMessage,
-                                activeModelLabel = activeModelLabel,
-                                settings = settings,
-                                isOnline = isOnline,
-                                isGenerating = isGenerating,
-                                generationStatus = generationStatus,
-                                streamingContent = streamingContent,
-                                errorBanner = errorBanner,
-                                onDismissError = vm::dismissError,
-                                onSelectConversation = vm::selectConversation,
-                                onNewChat = vm::startNewChat,
-                                onSendMessage = vm::sendMessage,
-                                onStopGeneration = vm::stopGeneration,
-                                onRegenerate = vm::regenerateLastResponse,
-                                onRetryFailed = vm::retryFailedMessage,
-                                onBeginEditMessage = vm::beginEditMessage,
-                                onCancelEdit = vm::cancelEditMessage,
-                                onAttachUri = vm::attachFile,
-                                onRemoveAttachment = vm::removePendingAttachment,
-                                onRenameConversation = vm::renameConversation,
-                                onTogglePin = vm::togglePinConversation,
-                                onToggleArchive = vm::toggleArchiveConversation,
-                                onDeleteConversation = vm::deleteConversation,
-                                onExportConversation = vm::exportConversationAsMarkdown,
-                                onOpenModels = { navigateTopLevel(ModelsRoute) }
-                            )
-                        }
-                        composable<AgentRoute> {
-                            AgentWorkspaceScreen(
-                                activeRun = activeAgentRun,
-                                pastRuns = pastAgentRuns,
-                                pendingPermission = pendingPermission,
-                                isOnline = isOnline,
-                                onStartTask = vm::startAgentTask,
-                                onStopTask = vm::stopAgentTask,
-                                onRespondPermission = vm::respondToAgentPermission
-                            )
-                        }
-                        composable<KnowledgeRoute> {
-                            KnowledgeHubScreen(
-                                documents = documents,
-                                notes = notes,
-                                knowledgeCache = knowledgeCache,
-                                explorerResults = explorerResults,
-                                isSearchingKnowledge = isSearchingKnowledge,
-                                animationsEnabled = settings.animationsEnabled,
-                                isOnline = isOnline,
-                                webKnowledgeEnabled = settings.webKnowledgeEnabled,
-                                onUploadDocument = { uri -> vm.attachFile(uri, isImage = false) },
-                                onDeleteDocument = vm::deleteDocument,
-                                onAskJasper = { prompt ->
-                                    vm.startNewChat()
-                                    navigateTopLevel(ChatRoute)
-                                    vm.sendMessage(prompt)
-                                },
-                                onSearchKnowledge = vm::runKnowledgeExplorerSearch,
-                                onClearKnowledgeCache = vm::clearKnowledgeCache,
-                                onSaveNote = vm::saveNote,
-                                onDeleteNote = vm::deleteNote
-                            )
-                        }
-                        composable<ModelsRoute> {
-                            ModelsScreen(
-                                capabilities = capabilities,
-                                downloadedModels = downloadedModels,
-                                catalogModels = catalogModels,
-                                activeModelId = settings.activeModelId,
-                                downloadProgress = downloadProgress,
-                                discoveryStatus = discoveryStatus,
-                                isOnline = isOnline,
-                                onRefreshCapabilities = vm::refreshDeviceCapabilities,
-                                onRefreshDiscovery = vm::refreshModelDiscovery,
-                                onDownloadModel = vm::downloadCatalogModel,
-                                onCancelDownload = vm::cancelModelDownload,
-                                onImportLocalModel = vm::importLocalModel,
-                                onActivateModel = vm::activateModel,
-                                onDeleteModel = vm::deleteDownloadedModel
-                            )
-                        }
-                        composable<SettingsRoute> {
-                            SettingsScreen(
-                                userId = userId,
-                                userDisplayName = userDisplayName,
-                                userEmail = userEmail,
-                                userPhotoUrl = userPhotoUrl,
-                                activeModelLabel = activeModelLabel,
-                                settings = settings,
-                                notificationPreferences = notificationPreferences,
-                                memories = memories,
-                                availableTools = vm.availableTools,
-                                errorRecords = errorRecords,
-                                onUpdateSettings = vm::updateSettings,
-                                onUpdateNotificationPreferences = vm::updateNotificationPreferences,
-                                onRefreshNotificationSchedule = vm::refreshNotificationSchedule,
-                                onMarkNotificationPermissionAsked = vm::markNotificationPermissionAsked,
-                                onAddMemory = { type, content -> vm.addMemory(type, content) },
-                                onUpdateMemory = vm::updateMemory,
-                                onDeleteMemory = vm::deleteMemory,
-                                onClearAllMemories = vm::clearAllMemories,
-                                onClearAllChats = vm::clearAllChatHistory,
-                                onExportAllDataJson = vm::exportAllUserDataJson,
-                                onReopenOnboarding = vm::reopenOnboarding,
-                                onOpenModels = { navigateTopLevel(ModelsRoute) },
-                                onSignOut = {
-                                    signOut(
-                                        credentialManager = credentialManager,
-                                        scope = scope,
-                                        onBeforeFirebaseSignOut = { vm.prepareForSignOut() }
-                                    )
-                                }
-                            )
-                        }
+                composable<AgentRoute> {
+                    AgentWorkspaceScreen(
+                        activeRun = activeAgentRun,
+                        pastRuns = pastAgentRuns,
+                        pendingPermission = pendingPermission,
+                        isOnline = isOnline,
+                        onNavigateBack = { navController.popBackStack() },
+                        onStartTask = vm::startAgentTask,
+                        onStopTask = vm::stopAgentTask,
+                        onRespondPermission = vm::respondToAgentPermission
+                    )
+                }
+                composable<KnowledgeRoute> {
+                    KnowledgeHubScreen(
+                        documents = documents,
+                        notes = notes,
+                        knowledgeCache = knowledgeCache,
+                        explorerResults = explorerResults,
+                        isSearchingKnowledge = isSearchingKnowledge,
+                        animationsEnabled = settings.animationsEnabled,
+                        isOnline = isOnline,
+                        webKnowledgeEnabled = settings.webKnowledgeEnabled,
+                        onNavigateBack = { navController.popBackStack() },
+                        onUploadDocument = { uri -> vm.attachFile(uri, isImage = false) },
+                        onDeleteDocument = vm::deleteDocument,
+                        onAskJasper = { prompt ->
+                            vm.startNewChat()
+                            returnToChat()
+                            vm.sendMessage(prompt)
+                        },
+                        onSearchKnowledge = vm::runKnowledgeExplorerSearch,
+                        onClearKnowledgeCache = vm::clearKnowledgeCache,
+                        onSaveNote = vm::saveNote,
+                        onDeleteNote = vm::deleteNote
+                    )
+                }
+                composable<SettingsRoute> { backStackEntry ->
+                    val route = backStackEntry.toRoute<SettingsRoute>()
+                    LaunchedEffect(Unit) {
+                        vm.refreshAiDiagnostics()
                     }
+                    SettingsScreen(
+                        userId = userId,
+                        userDisplayName = userDisplayName,
+                        userEmail = userEmail,
+                        userPhotoUrl = userPhotoUrl,
+                        settings = settings,
+                        notificationPreferences = notificationPreferences,
+                        memories = memories,
+                        conversations = conversations,
+                        bookmarkedMessages = bookmarkedMessages,
+                        onNavigateBack = { navController.popBackStack() },
+                        onUpdateSettings = vm::updateSettings,
+                        onUpdateNotificationPreferences = vm::updateNotificationPreferences,
+                        onRefreshNotificationSchedule = vm::refreshNotificationSchedule,
+                        onMarkNotificationPermissionAsked = vm::markNotificationPermissionAsked,
+                        onAddMemory = { type, content -> vm.addMemory(type, content) },
+                        onUpdateMemory = vm::updateMemory,
+                        onDeleteMemory = vm::deleteMemory,
+                        onClearAllMemories = vm::clearAllMemories,
+                        onRemoveBookmark = vm::toggleMessageBookmark,
+                        onToggleArchiveConversation = vm::toggleArchiveConversation,
+                        onDeleteConversation = vm::deleteConversation,
+                        onClearAllChats = vm::clearAllChatHistory,
+                        onClearKnowledgeCache = vm::clearKnowledgeCache,
+                        onExportAllDataJson = vm::exportAllUserDataJson,
+                        onSignOut = performSignOut,
+                        initialSection = if (route.openOfflineAi) SettingsSection.AI_MODELS else SettingsSection.HUB,
+                        deviceCapabilities = deviceCapabilities,
+                        sharedQwen3Model = sharedQwen3Model,
+                        deviceQwenPrefs = deviceQwenPrefs,
+                        qwen3DownloadProgress = qwen3DownloadProgress,
+                        onPauseQwen3Download = vm::pauseQwen3Download,
+                        onResumeOrRetryQwen3Download = vm::resumeOrRetryQwen3Download,
+                        onVerifyQwen3Model = { vm.verifyQwen3Model() },
+                        catalogModels = catalogModels,
+                        installedOfflineModels = sharedOfflineModels,
+                        onCancelQwen3Download = vm::cancelModelDownload,
+                        onDeleteOfflineModel = vm::deleteDownloadedModel,
+                        onToggleWifiOnlyDownload = vm::setWifiOnlyDownload,
+                        onUseMobileDataDownload = vm::switchToMobileDataAndResumeDownload,
+                        onDownloadCatalogModel = vm::downloadCatalogModel,
+                        onActivateOfflineModel = vm::activateModel,
+                        isOnline = isOnline,
+                        aiDiagnostics = aiDiagnostics,
+                        loadedOfflineModelId = loadedOfflineModelId,
+                        imageGatewayUrl = imageGatewayUrl,
+                        imageQuotaStatus = imageQuotaStatus,
+                        onSaveImageGatewayUrl = vm::saveImageGatewayUrl,
+                        onRefreshImageQuota = vm::refreshImageQuota
+                    )
                 }
             }
         }
+    }
     }
 }

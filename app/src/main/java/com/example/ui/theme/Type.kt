@@ -4,106 +4,115 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.R
 
-val OutfitFontFamily = FontFamily(
-    Font(R.font.outfit, FontWeight.Normal),
-    Font(R.font.outfit, FontWeight.Medium),
-    Font(R.font.outfit, FontWeight.SemiBold),
-    Font(R.font.outfit, FontWeight.Bold)
+val InstrumentSansFontFamily = FontFamily(
+    Font(R.font.instrument_sans, FontWeight.Normal),
+    Font(R.font.instrument_sans, FontWeight.Medium),
+    Font(R.font.instrument_sans, FontWeight.SemiBold),
+    Font(R.font.instrument_sans, FontWeight.Bold)
 )
 
-val PlusJakartaFontFamily = FontFamily(
-    Font(R.font.plus_jakarta_sans, FontWeight.Normal),
-    Font(R.font.plus_jakarta_sans, FontWeight.Medium),
-    Font(R.font.plus_jakarta_sans, FontWeight.SemiBold),
-    Font(R.font.plus_jakarta_sans, FontWeight.Bold)
+val PlayfairDisplayFontFamily = FontFamily(
+    Font(R.font.playfair_display, FontWeight.Normal, FontStyle.Normal),
+    Font(R.font.playfair_display, FontWeight.Normal, FontStyle.Italic),
+    Font(R.font.playfair_display, FontWeight.Medium, FontStyle.Italic),
+    Font(R.font.playfair_display, FontWeight.SemiBold, FontStyle.Italic)
 )
 
-val JetBrainsMonoFontFamily = FontFamily(
-    Font(R.font.jetbrains_mono, FontWeight.Normal),
-    Font(R.font.jetbrains_mono, FontWeight.Medium)
+val RedHatMonoFontFamily = FontFamily(
+    Font(R.font.red_hat_mono, FontWeight.Normal),
+    Font(R.font.red_hat_mono, FontWeight.Medium)
 )
+
+// Backwards-compatible aliases pointing to the new typography families
+val OutfitFontFamily = InstrumentSansFontFamily
+val PlusJakartaFontFamily = InstrumentSansFontFamily
+val JetBrainsMonoFontFamily = RedHatMonoFontFamily
 
 fun jasperTypography(scale: Float = 1.0f): Typography {
     val s = scale.coerceIn(0.85f, 1.35f)
     return Typography(
         displaySmall = TextStyle(
-            fontFamily = OutfitFontFamily,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = (32 * s).sp,
-            lineHeight = (38 * s).sp,
-            letterSpacing = (-0.5).sp
+            fontFamily = InstrumentSansFontFamily,
+            fontWeight = FontWeight.Medium,
+            fontSize = (28 * s).sp,
+            lineHeight = (34 * s).sp,
+            letterSpacing = (-0.3).sp
         ),
         headlineMedium = TextStyle(
-            fontFamily = OutfitFontFamily,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = (24 * s).sp,
+            fontFamily = InstrumentSansFontFamily,
+            fontWeight = FontWeight.Normal,
+            fontSize = (22 * s).sp,
             lineHeight = (30 * s).sp,
-            letterSpacing = (-0.25).sp
+            letterSpacing = (-0.2).sp
         ),
         headlineSmall = TextStyle(
-            fontFamily = OutfitFontFamily,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = (20 * s).sp,
-            lineHeight = (26 * s).sp
-        ),
-        titleLarge = TextStyle(
-            fontFamily = OutfitFontFamily,
+            fontFamily = InstrumentSansFontFamily,
             fontWeight = FontWeight.Medium,
             fontSize = (18 * s).sp,
-            lineHeight = (24 * s).sp
+            lineHeight = (24 * s).sp,
+            letterSpacing = (-0.1).sp
         ),
-        titleMedium = TextStyle(
-            fontFamily = PlusJakartaFontFamily,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = (16 * s).sp,
+        titleLarge = TextStyle(
+            fontFamily = InstrumentSansFontFamily,
+            fontWeight = FontWeight.Medium,
+            fontSize = (17 * s).sp,
             lineHeight = (22 * s).sp
         ),
+        titleMedium = TextStyle(
+            fontFamily = InstrumentSansFontFamily,
+            fontWeight = FontWeight.Medium,
+            fontSize = (15 * s).sp,
+            lineHeight = (20 * s).sp
+        ),
         titleSmall = TextStyle(
-            fontFamily = PlusJakartaFontFamily,
-            fontWeight = FontWeight.SemiBold,
+            fontFamily = InstrumentSansFontFamily,
+            fontWeight = FontWeight.Medium,
+            fontSize = (14 * s).sp,
+            lineHeight = (19 * s).sp
+        ),
+        bodyLarge = TextStyle(
+            fontFamily = InstrumentSansFontFamily,
+            fontWeight = FontWeight.Normal,
             fontSize = (14 * s).sp,
             lineHeight = (20 * s).sp
         ),
-        bodyLarge = TextStyle(
-            fontFamily = PlusJakartaFontFamily,
-            fontWeight = FontWeight.Normal,
-            fontSize = (15.5f * s).sp,
-            lineHeight = (23 * s).sp,
-            letterSpacing = 0.1.sp
-        ),
         bodyMedium = TextStyle(
-            fontFamily = PlusJakartaFontFamily,
+            fontFamily = InstrumentSansFontFamily,
             fontWeight = FontWeight.Normal,
             fontSize = (14 * s).sp,
             lineHeight = (20 * s).sp
         ),
         bodySmall = TextStyle(
-            fontFamily = PlusJakartaFontFamily,
+            fontFamily = InstrumentSansFontFamily,
             fontWeight = FontWeight.Normal,
-            fontSize = (12.5f * s).sp,
-            lineHeight = (18 * s).sp
+            fontSize = (12 * s).sp,
+            lineHeight = (17 * s).sp
         ),
         labelLarge = TextStyle(
-            fontFamily = PlusJakartaFontFamily,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = (14 * s).sp,
-            lineHeight = (18 * s).sp
+            fontFamily = InstrumentSansFontFamily,
+            fontWeight = FontWeight.Medium,
+            fontSize = (13 * s).sp,
+            lineHeight = (18 * s).sp,
+            letterSpacing = 0.1.sp
         ),
         labelMedium = TextStyle(
-            fontFamily = PlusJakartaFontFamily,
+            fontFamily = InstrumentSansFontFamily,
             fontWeight = FontWeight.Medium,
-            fontSize = (12 * s).sp,
-            lineHeight = (16 * s).sp
+            fontSize = (13 * s).sp,
+            lineHeight = (18 * s).sp,
+            letterSpacing = 0.1.sp
         ),
         labelSmall = TextStyle(
-            fontFamily = PlusJakartaFontFamily,
+            fontFamily = InstrumentSansFontFamily,
             fontWeight = FontWeight.Medium,
             fontSize = (11 * s).sp,
-            lineHeight = (14 * s).sp
+            lineHeight = (14 * s).sp,
+            letterSpacing = 0.2.sp
         )
     )
 }

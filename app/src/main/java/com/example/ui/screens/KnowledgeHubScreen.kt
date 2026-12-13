@@ -18,22 +18,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.NoteAlt
-import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.UploadFile
@@ -52,10 +55,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
+import androidx.compose.material3.TabRowDefaults
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -65,6 +68,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
@@ -74,20 +78,20 @@ import com.example.data.local.LocalNoteEntity
 import com.example.data.local.SavedDocumentEntity
 import com.example.data.remote.KnowledgeItem
 import com.example.ui.components.JasperSkeletonCard
+import com.example.ui.components.LiquidGlassBrandPill
+import com.example.ui.components.LiquidGlassSurface
+import com.example.ui.components.LiquidGlassTopIconButton
+import com.example.ui.components.ObsidianTexturedBackground
 import com.example.ui.components.OfflineStatusBanner
-import com.example.ui.theme.JasperAccent
-import com.example.ui.theme.JasperBackground
+import com.example.ui.components.jasperOutlinedTextFieldColors
 import com.example.ui.theme.JasperError
 import com.example.ui.theme.JasperOnPrimary
 import com.example.ui.theme.JasperOutline
-import com.example.ui.theme.JasperOutlineVariant
 import com.example.ui.theme.JasperPrimary
-import com.example.ui.theme.JasperPrimaryContainer
-import com.example.ui.theme.JasperSecondary
-import com.example.ui.theme.JasperSecondaryContainer
 import com.example.ui.theme.JasperSurface
-import com.example.ui.theme.JasperSurfaceVariant
+import com.example.ui.theme.JasperSurfaceContainerHigh
 import com.example.ui.theme.JasperTextMuted
+import com.example.ui.theme.JasperTextPrimary
 import com.example.ui.theme.JasperTextSecondary
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -104,6 +108,7 @@ fun KnowledgeHubScreen(
     animationsEnabled: Boolean,
     isOnline: Boolean,
     webKnowledgeEnabled: Boolean,
+    onNavigateBack: () -> Unit = {},
     onUploadDocument: (Uri) -> Unit,
     onDeleteDocument: (String) -> Unit,
     onAskJasper: (String) -> Unit,
@@ -125,62 +130,62 @@ fun KnowledgeHubScreen(
         }
     }
 
-    Scaffold(
-        containerColor = JasperBackground,
-        topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = JasperSurface),
-                title = {
-                    Column {
-                        Text("Knowledge Hub", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "Files, Saved Knowledge & Notes",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = JasperTextSecondary
-                        )
-                    }
-                },
-                actions = {
+    ObsidianTexturedBackground(
+        ambientCenterYRatio = 0.15f,
+        ambientPeakAlpha = 0.10f
+    ) {
+        Scaffold(
+            containerColor = Color.Transparent,
+            topBar = {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    LiquidGlassTopIconButton(
+                        icon = Icons.Outlined.ChevronLeft,
+                        contentDescription = "Back to chat",
+                        onClick = onNavigateBack,
+                        modifier = Modifier.testTag("navigate_back_button")
+                    )
+                    LiquidGlassBrandPill(
+                        text = "Knowledge Hub",
+                        icon = Icons.AutoMirrored.Outlined.LibraryBooks
+                    )
                     if (selectedTab == 0) {
-                        TextButton(
+                        LiquidGlassTopIconButton(
+                            icon = Icons.Outlined.UploadFile,
+                            contentDescription = "Upload document",
                             onClick = {
-                                docLauncher.launch(
-                                    arrayOf(
-                                        "application/pdf",
-                                        "text/plain",
-                                        "text/markdown",
-                                        "text/csv",
-                                        "application/json",
-                                        "text/*"
-                                    )
-                                )
+                                docLauncher.launch(com.example.files.DocumentProcessor.SUPPORTED_DOCUMENT_MIME_TYPES)
                             },
                             modifier = Modifier.testTag("upload_document_action")
-                        ) {
-                            Icon(Icons.Outlined.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Upload")
-                        }
+                        )
+                    } else {
+                        Spacer(Modifier.size(48.dp))
                     }
                 }
-            )
-        },
-        floatingActionButton = {
-            if (selectedTab == 2) {
-                FloatingActionButton(
-                    onClick = {
-                        editingNote = null
-                        showNoteEditor = true
-                    },
-                    containerColor = JasperPrimary,
-                    contentColor = JasperOnPrimary,
-                    modifier = Modifier.testTag("create_note_fab")
-                ) {
-                    Icon(Icons.Outlined.Add, contentDescription = "New note")
+            },
+            floatingActionButton = {
+                if (selectedTab == 2) {
+                    FloatingActionButton(
+                        onClick = {
+                            editingNote = null
+                            showNoteEditor = true
+                        },
+                        shape = CircleShape,
+                        containerColor = JasperPrimary,
+                        contentColor = JasperOnPrimary,
+                        modifier = Modifier.testTag("create_note_fab")
+                    ) {
+                        Icon(Icons.Outlined.Add, contentDescription = "New note")
+                    }
                 }
             }
-        }
-    ) { innerPadding ->
+        ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -189,8 +194,17 @@ fun KnowledgeHubScreen(
             OfflineStatusBanner(visible = !isOnline)
             TabRow(
                 selectedTabIndex = selectedTab,
-                containerColor = JasperSurface,
-                contentColor = JasperAccent
+                containerColor = Color.Transparent,
+                contentColor = JasperTextPrimary,
+                indicator = { tabPositions ->
+                    if (selectedTab < tabPositions.size) {
+                        TabRowDefaults.SecondaryIndicator(
+                            modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
+                            color = JasperPrimary
+                        )
+                    }
+                },
+                divider = { HorizontalDivider(color = JasperOutline) }
             ) {
                 Tab(
                     selected = selectedTab == 0,
@@ -216,23 +230,14 @@ fun KnowledgeHubScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(JasperBackground),
+                    .background(Color.Transparent),
                 contentAlignment = Alignment.TopCenter
             ) {
                 when (selectedTab) {
                     0 -> DocumentsTabContent(
                         documents = documents,
                         onUploadClick = {
-                            docLauncher.launch(
-                                arrayOf(
-                                    "application/pdf",
-                                    "text/plain",
-                                    "text/markdown",
-                                    "text/csv",
-                                    "application/json",
-                                    "text/*"
-                                )
-                            )
+                            docLauncher.launch(com.example.files.DocumentProcessor.SUPPORTED_DOCUMENT_MIME_TYPES)
                         },
                         onInspect = { inspectedDoc = it },
                         onAskAbout = { doc ->
@@ -264,6 +269,7 @@ fun KnowledgeHubScreen(
                 }
             }
         }
+    }
     }
 
     inspectedDoc?.let { doc ->
@@ -306,10 +312,8 @@ private fun DocumentsTabContent(
     ) {
         if (documents.isEmpty()) {
             item {
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = JasperSurface,
-                    border = BorderStroke(1.dp, JasperOutline),
+                LiquidGlassSurface(
+                    shape = RoundedCornerShape(24.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -317,16 +321,16 @@ private fun DocumentsTabContent(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = JasperPrimaryContainer,
+                            shape = CircleShape,
+                            color = JasperSurfaceContainerHigh,
                             modifier = Modifier.size(52.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Outlined.Description, contentDescription = null, tint = JasperAccent)
+                                Icon(Icons.Outlined.Description, contentDescription = null, tint = JasperPrimary)
                             }
                         }
                         Spacer(Modifier.height(14.dp))
-                        Text("No Documents Yet", style = MaterialTheme.typography.titleMedium)
+                        Text("No Documents Yet", style = MaterialTheme.typography.titleMedium, color = JasperTextPrimary)
                         Spacer(Modifier.height(6.dp))
                         Text(
                             "Upload a document or text file to summarize key points and ask questions about its contents.",
@@ -336,6 +340,7 @@ private fun DocumentsTabContent(
                         Spacer(Modifier.height(16.dp))
                         Button(
                             onClick = onUploadClick,
+                            shape = CircleShape,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = JasperPrimary,
                                 contentColor = JasperOnPrimary
@@ -351,10 +356,8 @@ private fun DocumentsTabContent(
             }
         } else {
             items(documents, key = { it.id }) { doc ->
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = JasperSurface,
-                    border = BorderStroke(1.dp, JasperOutline),
+                LiquidGlassSurface(
+                    shape = RoundedCornerShape(20.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onInspect(doc) }
@@ -372,7 +375,7 @@ private fun DocumentsTabContent(
                                 Icon(
                                     Icons.Outlined.Description,
                                     contentDescription = null,
-                                    tint = JasperAccent,
+                                    tint = JasperPrimary,
                                     modifier = Modifier.size(22.dp)
                                 )
                                 Spacer(Modifier.width(10.dp))
@@ -380,6 +383,7 @@ private fun DocumentsTabContent(
                                     Text(
                                         text = doc.name,
                                         style = MaterialTheme.typography.titleSmall,
+                                        color = JasperTextPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -410,11 +414,16 @@ private fun DocumentsTabContent(
                         }
                         Spacer(Modifier.height(12.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = { onInspect(doc) }) {
-                                Text("Inspect Text")
+                            OutlinedButton(
+                                onClick = { onInspect(doc) },
+                                shape = CircleShape,
+                                border = BorderStroke(1.dp, JasperOutline)
+                            ) {
+                                Text("Inspect Text", color = JasperTextPrimary)
                             }
                             Button(
                                 onClick = { onAskAbout(doc) },
+                                shape = CircleShape,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = JasperPrimary,
                                     contentColor = JasperOnPrimary
@@ -455,17 +464,15 @@ private fun PublicSourcesTabContent(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = JasperSurface,
-                border = BorderStroke(1.dp, JasperOutline),
+            LiquidGlassSurface(
+                shape = RoundedCornerShape(24.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Public, contentDescription = null, tint = JasperAccent)
+                        Icon(Icons.Outlined.Public, contentDescription = null, tint = JasperPrimary)
                         Spacer(Modifier.width(8.dp))
-                        Text("Knowledge Search", style = MaterialTheme.typography.titleSmall)
+                        Text("Knowledge Search", style = MaterialTheme.typography.titleMedium, color = JasperTextPrimary)
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
@@ -487,6 +494,8 @@ private fun PublicSourcesTabContent(
                             onValueChange = { query = it },
                             label = { Text("Search topic or documentation") },
                             singleLine = true,
+                            shape = RoundedCornerShape(16.dp),
+                            colors = jasperOutlinedTextFieldColors(),
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("knowledge_search_input")
@@ -494,6 +503,7 @@ private fun PublicSourcesTabContent(
                         Button(
                             onClick = { onSearch(query) },
                             enabled = query.isNotBlank() && !isSearching,
+                            shape = CircleShape,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = JasperPrimary,
                                 contentColor = JasperOnPrimary
@@ -511,10 +521,9 @@ private fun PublicSourcesTabContent(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         quickTopics.forEach { topic ->
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = JasperSurfaceVariant,
-                                border = BorderStroke(1.dp, JasperOutlineVariant),
+                            LiquidGlassSurface(
+                                shape = CircleShape,
+                                isPill = true,
                                 modifier = Modifier.clickable {
                                     query = topic
                                     onSearch(topic)
@@ -523,8 +532,8 @@ private fun PublicSourcesTabContent(
                                 Text(
                                     text = topic,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = JasperAccent,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                    color = JasperTextPrimary,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                 )
                             }
                         }
@@ -535,10 +544,8 @@ private fun PublicSourcesTabContent(
 
         if (isSearching) {
             item {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = JasperSurface,
-                    border = BorderStroke(1.dp, JasperOutline),
+                LiquidGlassSurface(
+                    shape = RoundedCornerShape(20.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 4.dp)
@@ -553,13 +560,11 @@ private fun PublicSourcesTabContent(
 
         if (explorerResults.isNotEmpty()) {
             item {
-                Text("Search Results", style = MaterialTheme.typography.titleSmall)
+                Text("Search Results", style = MaterialTheme.typography.titleSmall, color = JasperTextPrimary)
             }
             items(explorerResults) { item ->
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = JasperSurface,
-                    border = BorderStroke(1.dp, JasperOutline),
+                LiquidGlassSurface(
+                    shape = RoundedCornerShape(20.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -568,27 +573,27 @@ private fun PublicSourcesTabContent(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = JasperSecondaryContainer
+                            LiquidGlassSurface(
+                                shape = CircleShape,
+                                isPill = true
                             ) {
                                 Text(
                                     text = item.source,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = JasperSecondary,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    color = JasperTextPrimary,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                 )
                             }
                             if (item.url.isNotBlank()) {
                                 TextButton(onClick = { runCatching { uriHandler.openUri(item.url) } }) {
-                                    Text("Open Source")
+                                    Text("Open Source", color = JasperPrimary)
                                     Spacer(Modifier.width(4.dp))
-                                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(14.dp))
+                                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, tint = JasperPrimary, modifier = Modifier.size(14.dp))
                                 }
                             }
                         }
                         Spacer(Modifier.height(6.dp))
-                        Text(item.title, style = MaterialTheme.typography.titleSmall)
+                        Text(item.title, style = MaterialTheme.typography.titleSmall, color = JasperTextPrimary)
                         Spacer(Modifier.height(6.dp))
                         Text(
                             text = item.summary,
@@ -609,7 +614,8 @@ private fun PublicSourcesTabContent(
             ) {
                 Text(
                     "Offline Knowledge Cache (${knowledgeCache.size})",
-                    style = MaterialTheme.typography.titleSmall
+                    style = MaterialTheme.typography.titleSmall,
+                    color = JasperTextPrimary
                 )
                 if (knowledgeCache.isNotEmpty()) {
                     TextButton(onClick = onClearCache) {
@@ -629,10 +635,8 @@ private fun PublicSourcesTabContent(
             }
         } else {
             items(knowledgeCache.take(20), key = { it.id }) { cached ->
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = JasperSurface,
-                    border = BorderStroke(1.dp, JasperOutline),
+                LiquidGlassSurface(
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable(enabled = cached.url.isNotBlank()) {
@@ -643,7 +647,7 @@ private fun PublicSourcesTabContent(
                         Text(
                             "${cached.source} • ${cached.title}",
                             style = MaterialTheme.typography.labelLarge,
-                            color = JasperAccent
+                            color = JasperTextPrimary
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
@@ -694,6 +698,8 @@ private fun NotesTabContent(
                     placeholder = { Text("Filter notes...") },
                     leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                     singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = jasperOutlinedTextFieldColors(),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -701,10 +707,8 @@ private fun NotesTabContent(
 
         if (filtered.isEmpty()) {
             item {
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = JasperSurface,
-                    border = BorderStroke(1.dp, JasperOutline),
+                LiquidGlassSurface(
+                    shape = RoundedCornerShape(24.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -714,14 +718,14 @@ private fun NotesTabContent(
                         Icon(
                             Icons.Outlined.NoteAlt,
                             contentDescription = null,
-                            tint = JasperAccent,
+                            tint = JasperPrimary,
                             modifier = Modifier.size(36.dp)
                         )
                         Spacer(Modifier.height(10.dp))
-                        Text("No Notes Saved", style = MaterialTheme.typography.titleMedium)
+                        Text("No Notes Saved", style = MaterialTheme.typography.titleMedium, color = JasperTextPrimary)
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "Create notes here or save summaries from the Agent tab. Notes stay private to your account.",
+                            "Create notes here or save summaries from the Agent Workspace. Notes stay private to your account.",
                             style = MaterialTheme.typography.bodySmall,
                             color = JasperTextSecondary
                         )
@@ -733,10 +737,8 @@ private fun NotesTabContent(
                 val dateLabel = remember(note.updatedAtMillis) {
                     SimpleDateFormat("MMM d, yyyy", Locale.getDefault()).format(Date(note.updatedAtMillis))
                 }
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = JasperSurface,
-                    border = BorderStroke(1.dp, JasperOutline),
+                LiquidGlassSurface(
+                    shape = RoundedCornerShape(20.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onEdit(note) }
@@ -748,7 +750,7 @@ private fun NotesTabContent(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(note.title, style = MaterialTheme.typography.titleSmall)
+                                Text(note.title, style = MaterialTheme.typography.titleSmall, color = JasperTextPrimary)
                                 Text(
                                     text = if (note.tags.isNotBlank()) "$dateLabel • ${note.tags}" else dateLabel,
                                     style = MaterialTheme.typography.labelSmall,
@@ -757,7 +759,7 @@ private fun NotesTabContent(
                             }
                             Row {
                                 IconButton(onClick = { onEdit(note) }) {
-                                    Icon(Icons.Outlined.Edit, contentDescription = "Edit note")
+                                    Icon(Icons.Outlined.Edit, contentDescription = "Edit note", tint = JasperTextPrimary)
                                 }
                                 IconButton(onClick = { onDelete(note.id) }) {
                                     Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete note", tint = JasperError)
@@ -774,9 +776,9 @@ private fun NotesTabContent(
                         )
                         Spacer(Modifier.height(10.dp))
                         TextButton(onClick = { onAskAbout(note) }) {
-                            Icon(Icons.AutoMirrored.Outlined.Chat, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.AutoMirrored.Outlined.Chat, contentDescription = null, tint = JasperPrimary, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Discuss with Jasper")
+                            Text("Discuss with Jasper", color = JasperPrimary)
                         }
                     }
                 }
@@ -793,6 +795,10 @@ private fun DocumentPreviewDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = JasperSurface,
+        titleContentColor = JasperTextPrimary,
+        textContentColor = JasperTextSecondary,
+        shape = RoundedCornerShape(24.dp),
         title = { Text(doc.name) },
         text = {
             Column(
@@ -804,18 +810,20 @@ private fun DocumentPreviewDialog(
                 Text(
                     "${doc.wordCount} words • ${doc.pageCount} page(s) • ${doc.mimeType}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = JasperAccent
+                    color = JasperTextPrimary
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
                     text = doc.extractedText.ifBlank { "No text content was extracted from this file." },
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodySmall,
+                    color = JasperTextSecondary
                 )
             }
         },
         confirmButton = {
             Button(
                 onClick = onAskJasper,
+                shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = JasperPrimary,
                     contentColor = JasperOnPrimary
@@ -825,7 +833,7 @@ private fun DocumentPreviewDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Close") }
+            TextButton(onClick = onDismiss) { Text("Close", color = JasperTextSecondary) }
         }
     )
 }
@@ -842,6 +850,10 @@ private fun NoteEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = JasperSurface,
+        titleContentColor = JasperTextPrimary,
+        textContentColor = JasperTextSecondary,
+        shape = RoundedCornerShape(22.dp),
         title = { Text(if (existing == null) "New Note" else "Edit Note") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -850,6 +862,8 @@ private fun NoteEditorDialog(
                     onValueChange = { title = it },
                     label = { Text("Title") },
                     singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = jasperOutlinedTextFieldColors(),
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
@@ -858,6 +872,8 @@ private fun NoteEditorDialog(
                     label = { Text("Content") },
                     minLines = 4,
                     maxLines = 8,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = jasperOutlinedTextFieldColors(),
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
@@ -865,6 +881,8 @@ private fun NoteEditorDialog(
                     onValueChange = { tags = it },
                     label = { Text("Tags (comma-separated)") },
                     singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = jasperOutlinedTextFieldColors(),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -873,6 +891,7 @@ private fun NoteEditorDialog(
             Button(
                 onClick = { onSave(title, content, tags) },
                 enabled = content.isNotBlank() || title.isNotBlank(),
+                shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = JasperPrimary,
                     contentColor = JasperOnPrimary

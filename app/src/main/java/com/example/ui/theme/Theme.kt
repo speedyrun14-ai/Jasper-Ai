@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 
 private val JasperObsidianColorScheme = darkColorScheme(
-    primary = JasperAccent,
+    primary = JasperPrimary,
     onPrimary = JasperOnPrimary,
     primaryContainer = JasperPrimaryContainer,
     onPrimaryContainer = JasperOnPrimaryContainer,
@@ -26,10 +26,11 @@ private val JasperObsidianColorScheme = darkColorScheme(
     onSurface = JasperTextPrimary,
     surfaceVariant = JasperSurfaceVariant,
     onSurfaceVariant = JasperTextSecondary,
-    surfaceContainerLowest = JasperBackground,
-    surfaceContainerLow = JasperSurface,
-    surfaceContainer = JasperSurfaceVariant,
-    surfaceContainerHigh = JasperSurfaceContainer,
+    surfaceContainerLowest = JasperSurfaceContainerLowest,
+    surfaceContainerLow = JasperSurfaceContainerLow,
+    surfaceContainer = JasperSurfaceContainer,
+    surfaceContainerHigh = JasperSurfaceContainerHigh,
+    surfaceContainerHighest = JasperSurfaceContainerHighest,
     outline = JasperOutline,
     outlineVariant = JasperOutlineVariant,
     error = JasperError,
@@ -39,16 +40,17 @@ private val JasperObsidianColorScheme = darkColorScheme(
 )
 
 private val JasperShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(10.dp),
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(14.dp),
-    large = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(16.dp),
     extraLarge = RoundedCornerShape(24.dp)
 )
 
 /**
- * Jasper enforces its signature Obsidian, Crimson, and Metallic Silver dark theme
- * derived directly from the Jasper geometric emblem.
+ * Obsidian & iOS 26 Liquid Glass Monochrome Theme for Jasper AI:
+ * Surface (#131315), Container Low (#1B1B1D), Container (#201F21), Container High (#2A2A2C),
+ * Pure White Primary (#FFFFFF), Text Primary (#F4F4F5), Secondary (#A1A1AA).
  */
 @Composable
 fun JasperTheme(

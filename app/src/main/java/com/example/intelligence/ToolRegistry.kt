@@ -254,6 +254,18 @@ class ToolRegistry(
         )
     }
 
+    suspend fun searchLiveKnowledgeItems(
+        userId: String,
+        query: String,
+        preferDocs: Boolean = false
+    ): KnowledgeSearchResult = knowledgeEngine.search(
+        userId = userId,
+        query = query,
+        allowOnline = true,
+        isOnline = true,
+        preferDocs = preferDocs
+    )
+
     suspend fun executeWeatherLookup(location: String, allowOnline: Boolean, isOnline: Boolean): ToolExecutionResult {
         if (!allowOnline || !isOnline) {
             return ToolExecutionResult(

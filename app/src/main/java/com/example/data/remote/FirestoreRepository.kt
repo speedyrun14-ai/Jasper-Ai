@@ -44,7 +44,7 @@ class FirestoreRepository(
     private fun requireUserId(expectedUserId: String? = null): String {
         val uid = auth.currentUser?.uid
         if (uid.isNullOrBlank()) {
-            throw IllegalStateException("User must be signed in with Google before accessing Firestore.")
+            throw IllegalStateException("User must be signed in before accessing Firestore.")
         }
         if (expectedUserId != null && uid != expectedUserId) {
             throw IllegalStateException("Signed-in user changed; refusing cross-user Firestore operation.")

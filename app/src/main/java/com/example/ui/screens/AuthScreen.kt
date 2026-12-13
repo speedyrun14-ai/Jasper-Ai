@@ -3,30 +3,26 @@ package com.example.ui.screens
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -37,11 +33,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,35 +54,41 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
 import com.example.R
 import com.example.auth.attemptAutoSignIn
+import com.example.auth.cancelAutoSignIn
+import com.example.auth.consumePendingOAuthSignIn
+import com.example.auth.onAppleSignInClicked
 import com.example.auth.onGoogleSignInClicked
 import com.example.ui.components.ErrorRetryBanner
-import com.example.ui.theme.JasperBackground
-import com.example.ui.theme.JasperOutlineVariant
+import com.example.ui.components.JasperOrbAvatar
+import com.example.ui.components.LiquidGlassSurface
+import com.example.ui.components.ObsidianTexturedBackground
+import com.example.ui.theme.InstrumentSansFontFamily
+import com.example.ui.theme.JasperOutline
 import com.example.ui.theme.JasperPrimary
+import com.example.ui.theme.JasperSurfaceContainerHigh
+import com.example.ui.theme.JasperTextPrimary
 import com.example.ui.theme.JasperTextSecondary
+import com.example.ui.theme.PlayfairDisplayFontFamily
+import com.example.ui.theme.RedHatMonoFontFamily
 import kotlinx.coroutines.launch
-
-private val GoogleButtonBackground = Color(0xFFFFFFFF)
-private val GoogleButtonPressedBackground = Color(0xFFF3F4F6)
-private val GoogleButtonDisabledBackground = Color(0xFFF1F3F4)
-private val GoogleButtonBorder = Color(0xFFDADCE0)
-private val GoogleButtonTextColor = Color(0xFF1F1F1F)
-private val GoogleButtonDisabledTextColor = Color(0xFF5F6368)
-private val GoogleBrandBlue = Color(0xFF4285F4)
 
 @Composable
 fun AuthScreen(
@@ -94,263 +99,397 @@ fun AuthScreen(
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
     var isLoading by remember { mutableStateOf(false) }
+    var activeSignInProvider by remember { mutableStateOf<String?>(null) }
     var isAutoChecking by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     val contentAlpha = remember { Animatable(0f) }
-    val contentOffsetY = remember { Animatable(14f) }
-
-    val ambientTransition = rememberInfiniteTransition(label = "welcome_ambient")
-    val glowAlpha by ambientTransition.animateFloat(
-        initialValue = 0.14f,
-        targetValue = 0.28f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2800, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "welcome_glow"
-    )
+    val contentOffsetY = remember { Animatable(12f) }
 
     LaunchedEffect(Unit) {
-        launch { contentAlpha.animateTo(1f, tween(480, easing = FastOutSlowInEasing)) }
-        launch { contentOffsetY.animateTo(0f, tween(480, easing = FastOutSlowInEasing)) }
-        attemptAutoSignIn(
-            context = context,
-            credentialManager = credentialManager,
+        launch { contentAlpha.animateTo(1f, tween(360, easing = FastOutSlowInEasing)) }
+        launch { contentOffsetY.animateTo(0f, tween(360, easing = FastOutSlowInEasing)) }
+        val handledPending = consumePendingOAuthSignIn(
             onAuthSuccess = {
                 isAutoChecking = false
                 onAuthSuccess()
             },
-            onUnauthenticated = {
+            onAuthError = { msg ->
                 isAutoChecking = false
-            },
-            scope = scope
+                errorMessage = msg
+            }
         )
+        if (!handledPending) {
+            attemptAutoSignIn(
+                context = context,
+                credentialManager = credentialManager,
+                onAuthSuccess = {
+                    isAutoChecking = false
+                    onAuthSuccess()
+                },
+                onUnauthenticated = {
+                    isAutoChecking = false
+                },
+                scope = scope
+            )
+        }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        JasperBackground,
-                        Color(0xFF0E080B),
-                        JasperBackground
-                    )
+    val welcomeHeading = remember {
+        buildAnnotatedString {
+            withStyle(
+                SpanStyle(
+                    fontFamily = InstrumentSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    color = JasperTextPrimary
                 )
-            )
-            .safeDrawingPadding()
+            ) {
+                append("Welcome to ")
+            }
+            withStyle(
+                SpanStyle(
+                    fontFamily = PlayfairDisplayFontFamily,
+                    fontStyle = FontStyle.Italic,
+                    fontWeight = FontWeight.Medium,
+                    color = JasperTextPrimary
+                )
+            ) {
+                append("Jasper")
+            }
+        }
+    }
+
+    ObsidianTexturedBackground(
+        ambientCenterYRatio = 0.24f,
+        ambientPeakAlpha = 0.10f
     ) {
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .widthIn(max = 460.dp)
                 .fillMaxSize()
                 .align(Alignment.Center)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 28.dp, vertical = 32.dp)
-                .offset(y = contentOffsetY.value.dp)
-                .alpha(contentAlpha.value),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+                .safeDrawingPadding()
         ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.size(148.dp)
+            val viewportMinHeight = maxHeight
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
             ) {
-                Box(
+                Column(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.radialGradient(
-                                colors = listOf(
-                                    JasperPrimary.copy(alpha = glowAlpha),
-                                    Color.Transparent
-                                )
-                            ),
-                            shape = CircleShape
-                        )
-                )
-                Surface(
-                    shape = CircleShape,
-                    color = Color(0xFF000000),
-                    border = BorderStroke(1.5.dp, JasperOutlineVariant),
-                    shadowElevation = 10.dp,
-                    modifier = Modifier.size(104.dp)
+                        .fillMaxWidth()
+                        .heightIn(min = viewportMinHeight)
+                        .padding(horizontal = 16.dp, vertical = 16.dp)
+                        .offset(y = contentOffsetY.value.dp)
+                        .alpha(contentAlpha.value),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.ic_jasper_logo),
-                        contentDescription = "Jasper Logo",
+                    Spacer(modifier = Modifier.height(1.dp))
+
+                    // Centerpiece Mascot + Heading + Liquid Glass Sign-In Card
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(24.dp)
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    JasperOrbAvatar(
+                        size = 80.dp,
+                        animationsEnabled = true
+                    )
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = welcomeHeading,
+                            style = MaterialTheme.typography.displaySmall,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.testTag("auth_welcome_heading")
+                        )
+                        Text(
+                            text = "Sign in to continue your creative workspace.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = JasperTextSecondary,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+
+                // Liquid Glass Sign-In Card (RoundedCornerShape 24.dp)
+                LiquidGlassSurface(
+                    shape = RoundedCornerShape(24.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .clip(CircleShape),
-                        contentScale = ContentScale.Crop
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(22.dp))
-            Text(
-                text = stringResource(R.string.auth_title),
-                style = MaterialTheme.typography.headlineLarge.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = (-0.3).sp
-                ),
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = stringResource(R.string.auth_subtitle),
-                style = MaterialTheme.typography.bodyLarge,
-                color = JasperTextSecondary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 8.dp)
-            )
-
-            Spacer(Modifier.height(34.dp))
-
-            ErrorRetryBanner(
-                message = errorMessage,
-                onDismiss = { errorMessage = null }
-            )
-
-            if (!errorMessage.isNullOrBlank()) {
-                Spacer(Modifier.height(12.dp))
-            }
-
-            GoogleSignInButton(
-                isLoading = isLoading,
-                isAutoChecking = isAutoChecking,
-                onClick = {
-                    if (isLoading || isAutoChecking) return@GoogleSignInButton
-                    errorMessage = null
-                    isLoading = true
-                    onGoogleSignInClicked(
-                        context = context,
-                        credentialManager = credentialManager,
-                        onAuthSuccess = {
-                            isLoading = false
-                            onAuthSuccess()
-                        },
-                        onAuthError = { msg ->
-                            isLoading = false
-                            errorMessage = msg
-                        },
-                        scope = scope,
-                        onAuthCancelled = {
-                            isLoading = false
+                            .fillMaxWidth()
+                            .padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        // Monochrome Workspace Assurance Rows (no dead-end inputs or links)
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            AuthAssuranceRow(
+                                icon = Icons.Outlined.AutoAwesome,
+                                title = "Personal AI Assistant",
+                                subtitle = "Writing, analysis, files, and fast answers"
+                            )
+                            HorizontalDivider(color = JasperOutline)
+                            AuthAssuranceRow(
+                                icon = Icons.Outlined.Sync,
+                                title = "Synced Workspace",
+                                subtitle = "Access saved chats and memory anytime"
+                            )
+                            HorizontalDivider(color = JasperOutline)
+                            AuthAssuranceRow(
+                                icon = Icons.Outlined.Lock,
+                                title = "Protected by Google & Apple Sign-In",
+                                subtitle = "Encrypted session with private storage"
+                            )
                         }
-                    )
-                }
-            )
 
-            Spacer(Modifier.height(16.dp))
+                        if (!errorMessage.isNullOrBlank()) {
+                            ErrorRetryBanner(
+                                message = errorMessage,
+                                onDismiss = { errorMessage = null }
+                            )
+                        }
+
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            ProviderSignInLiquidGlassButton(
+                                label = stringResource(R.string.action_sign_in_google),
+                                iconRes = R.drawable.ic_google_g,
+                                isBusy = (isLoading && activeSignInProvider == "google") || isAutoChecking,
+                                isEnabled = !isLoading,
+                                isAutoChecking = isAutoChecking,
+                                testTagName = "google_sign_in_button",
+                                onClick = {
+                                    if (isLoading) return@ProviderSignInLiquidGlassButton
+                                    cancelAutoSignIn()
+                                    isAutoChecking = false
+                                    errorMessage = null
+                                    activeSignInProvider = "google"
+                                    isLoading = true
+                                    onGoogleSignInClicked(
+                                        context = context,
+                                        credentialManager = credentialManager,
+                                        onAuthSuccess = {
+                                            isLoading = false
+                                            activeSignInProvider = null
+                                            onAuthSuccess()
+                                        },
+                                        onAuthError = { msg ->
+                                            isLoading = false
+                                            activeSignInProvider = null
+                                            errorMessage = msg
+                                        },
+                                        scope = scope,
+                                        onAuthCancelled = {
+                                            isLoading = false
+                                            activeSignInProvider = null
+                                        }
+                                    )
+                                }
+                            )
+
+                            ProviderSignInLiquidGlassButton(
+                                label = stringResource(R.string.action_sign_in_apple),
+                                iconRes = R.drawable.ic_apple_logo,
+                                isBusy = isLoading && activeSignInProvider == "apple",
+                                isEnabled = !isLoading,
+                                isAutoChecking = false,
+                                testTagName = "apple_sign_in_button",
+                                onClick = {
+                                    if (isLoading) return@ProviderSignInLiquidGlassButton
+                                    cancelAutoSignIn()
+                                    isAutoChecking = false
+                                    errorMessage = null
+                                    activeSignInProvider = "apple"
+                                    isLoading = true
+                                    onAppleSignInClicked(
+                                        context = context,
+                                        onAuthSuccess = {
+                                            isLoading = false
+                                            activeSignInProvider = null
+                                            onAuthSuccess()
+                                        },
+                                        onAuthError = { msg ->
+                                            isLoading = false
+                                            activeSignInProvider = null
+                                            errorMessage = msg
+                                        },
+                                        scope = scope,
+                                        onAuthCancelled = {
+                                            isLoading = false
+                                            activeSignInProvider = null
+                                        }
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+                    // Minimal footer matching Jasper Obsidian design language
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Jasper AI · Google & Apple Sign-In",
+                            fontFamily = RedHatMonoFontFamily,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            color = JasperTextSecondary,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AuthAssuranceRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(32.dp)
+                .clip(CircleShape)
+                .background(JasperSurfaceContainerHigh),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = JasperTextPrimary,
+                modifier = Modifier.size(17.dp)
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "Sign in with your Google Account to continue.",
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = JasperTextPrimary
+            )
+            Text(
+                text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = JasperTextSecondary,
-                textAlign = TextAlign.Center
+                color = JasperTextSecondary
             )
         }
     }
 }
 
 @Composable
-private fun GoogleSignInButton(
-    isLoading: Boolean,
+private fun ProviderSignInLiquidGlassButton(
+    label: String,
+    iconRes: Int,
+    isBusy: Boolean,
+    isEnabled: Boolean,
     isAutoChecking: Boolean,
+    testTagName: String,
     onClick: () -> Unit
 ) {
-    val busy = isLoading || isAutoChecking
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
     val scale by animateFloatAsState(
-        targetValue = if (isPressed && !busy) 0.985f else 1f,
+        targetValue = if (isPressed && isEnabled) 0.985f else 1f,
         animationSpec = tween(durationMillis = 120),
-        label = "google_btn_scale"
-    )
-    val elevation by animateDpAsState(
-        targetValue = if (isPressed && !busy) 1.dp else 4.dp,
-        animationSpec = tween(durationMillis = 120),
-        label = "google_btn_elevation"
+        label = "${testTagName}_scale"
     )
 
-    val containerColor = when {
-        busy -> GoogleButtonDisabledBackground
-        isPressed -> GoogleButtonPressedBackground
-        else -> GoogleButtonBackground
-    }
-
-    Button(
-        onClick = onClick,
-        enabled = !busy,
-        interactionSource = interactionSource,
-        shape = RoundedCornerShape(26.dp),
-        border = BorderStroke(1.dp, if (busy) GoogleButtonBorder.copy(alpha = 0.7f) else GoogleButtonBorder),
-        elevation = ButtonDefaults.buttonElevation(
-            defaultElevation = elevation,
-            pressedElevation = 1.dp,
-            disabledElevation = 0.dp
-        ),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = containerColor,
-            contentColor = GoogleButtonTextColor,
-            disabledContainerColor = GoogleButtonDisabledBackground,
-            disabledContentColor = GoogleButtonDisabledTextColor
-        ),
-        contentPadding = PaddingValues(horizontal = 20.dp),
+    LiquidGlassSurface(
+        shape = CircleShape,
+        isPill = true,
         modifier = Modifier
             .fillMaxWidth()
-            .height(54.dp)
+            .height(52.dp)
             .scale(scale)
-            .testTag("google_sign_in_button")
+            .clip(CircleShape)
+            .clickable(
+                enabled = isEnabled,
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick
+            )
+            .testTag(testTagName)
     ) {
-        AnimatedContent(
-            targetState = busy,
-            transitionSpec = {
-                fadeIn(animationSpec = tween(180)) togetherWith fadeOut(animationSpec = tween(150))
-            },
-            label = "google_sign_in_content"
-        ) { isBusy ->
-            if (isBusy) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        color = if (isLoading) JasperPrimary else GoogleBrandBlue,
-                        strokeWidth = 2.2.dp
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = if (isAutoChecking) "Checking session..." else "Signing in with Google...",
-                        color = GoogleButtonDisabledTextColor,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
-                        letterSpacing = 0.1.sp
-                    )
-                }
-            } else {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.ic_google_g),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = stringResource(R.string.action_sign_in_google),
-                        color = GoogleButtonTextColor,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
-                        letterSpacing = 0.15.sp
-                    )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 18.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            AnimatedContent(
+                targetState = isBusy,
+                transitionSpec = {
+                    fadeIn(animationSpec = tween(180)) togetherWith fadeOut(animationSpec = tween(150))
+                },
+                label = "${testTagName}_content"
+            ) { busy ->
+                if (busy) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            color = JasperPrimary,
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = if (isAutoChecking) "Checking session..." else "Signing in...",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = JasperTextSecondary
+                        )
+                    }
+                } else {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Image(
+                            painter = painterResource(id = iconRes),
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = JasperTextPrimary
+                        )
+                    }
                 }
             }
         }

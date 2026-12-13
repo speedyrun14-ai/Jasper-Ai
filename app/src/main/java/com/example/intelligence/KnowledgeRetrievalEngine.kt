@@ -6,6 +6,7 @@ import com.example.data.remote.KnowledgeApiService
 import com.example.data.remote.KnowledgeItem
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 
 data class KnowledgeSearchResult(
@@ -18,6 +19,14 @@ class KnowledgeRetrievalEngine(
     private val apiService: KnowledgeApiService,
     private val cacheDao: KnowledgeCacheDao
 ) {
+    private val nonWordKeyRegex = Regex("[^a-z0-9_]")
+    private val whitespaceRegex = Regex("\\s+")
+    private val tokenSplitRegex = Regex("[^a-z0-9]+")
+    private val leadInPattern = Regex(
+        "^(can you|could you|would you|will you|please|hey jasper|jasper)?\\s*(please\\s+)?(tell me about|tell me|what is|what are|who is|who are|where is|when did|when was|how does|how do|how to|why does|why do|explain|search for|look up|research|find info on|find out about|define|give me info on)\\s+",
+        RegexOption.IGNORE_CASE
+    )
+
     private val builtInReferencePack = listOf(
         KnowledgeItem(
             source = "Jasper Local Reference",
@@ -63,30 +72,36 @@ class KnowledgeRetrievalEngine(
         val collected = mutableListOf<KnowledgeItem>()
 
         if (allowOnline && isOnline && cleanQuery.isNotBlank()) {
-            coroutineScope {
-                val wikiDeferred = async { apiService.searchWikipedia(cleanQuery, limit = 3) }
-                val wikidataDeferred = async { apiService.searchWikidata(cleanQuery, limit = 2) }
-                val ddgDeferred = async { apiService.searchDuckDuckGoInstant(cleanQuery) }
-                val mdnDeferred = if (preferDocs) {
-                    async { apiService.searchMdnDocs(cleanQuery, limit = 2) }
-                } else null
+            val completedInBudget = withTimeoutOrNull(8_500L) {
+                coroutineScope {
+                    val wikiDeferred = async { apiService.searchWikipedia(cleanQuery, limit = 3) }
+                    val wikidataDeferred = async { apiService.searchWikidata(cleanQuery, limit = 2) }
+                    val ddgDeferred = async { apiService.searchDuckDuckGoInstant(cleanQuery) }
+                    val mdnDeferred = if (preferDocs) {
+                        async { apiService.searchMdnDocs(cleanQuery, limit = 2) }
+                    } else null
 
-                wikiDeferred.await().fold(
-                    onSuccess = { collected.addAll(it) },
-                    onFailure = { errors.add("Wikipedia: ${it.localizedMessage ?: "unavailable"}") }
-                )
-                wikidataDeferred.await().fold(
-                    onSuccess = { collected.addAll(it) },
-                    onFailure = { errors.add("Wikidata: ${it.localizedMessage ?: "unavailable"}") }
-                )
-                ddgDeferred.await().fold(
-                    onSuccess = { collected.addAll(it) },
-                    onFailure = { errors.add("DuckDuckGo: ${it.localizedMessage ?: "unavailable"}") }
-                )
-                mdnDeferred?.await()?.fold(
-                    onSuccess = { collected.addAll(it) },
-                    onFailure = { errors.add("MDN: ${it.localizedMessage ?: "unavailable"}") }
-                )
+                    wikiDeferred.await().fold(
+                        onSuccess = { collected.addAll(it) },
+                        onFailure = { errors.add("Wikipedia: ${it.localizedMessage ?: "unavailable"}") }
+                    )
+                    wikidataDeferred.await().fold(
+                        onSuccess = { collected.addAll(it) },
+                        onFailure = { errors.add("Wikidata: ${it.localizedMessage ?: "unavailable"}") }
+                    )
+                    ddgDeferred.await().fold(
+                        onSuccess = { collected.addAll(it) },
+                        onFailure = { errors.add("DuckDuckGo: ${it.localizedMessage ?: "unavailable"}") }
+                    )
+                    mdnDeferred?.await()?.fold(
+                        onSuccess = { collected.addAll(it) },
+                        onFailure = { errors.add("MDN: ${it.localizedMessage ?: "unavailable"}") }
+                    )
+                }
+                true
+            }
+            if (completedInBudget == null) {
+                errors.add("Online reference lookup timed out")
             }
 
             if (collected.isNotEmpty()) {
@@ -96,7 +111,7 @@ class KnowledgeRetrievalEngine(
                     deduped.map { item ->
                         KnowledgeCacheEntity(
                             userId = userId,
-                            id = "${item.source}_${item.title}".lowercase().replace(Regex("[^a-z0-9_]"), "_").take(80),
+                            id = "${item.source}_${item.title}".lowercase().replace(nonWordKeyRegex, "_").take(80),
                             queryKey = cleanQuery.lowercase(),
                             source = item.source,
                             title = item.title,
@@ -115,7 +130,7 @@ class KnowledgeRetrievalEngine(
         }
 
         // Offline / cache / local reference fallback
-        val keywords = cleanQuery.lowercase().split(Regex("\\s+")).filter { it.length >= 3 }
+        val keywords = cleanQuery.lowercase().split(whitespaceRegex).filter { it.length >= 3 }
         val cached = mutableListOf<KnowledgeCacheEntity>()
         for (kw in keywords.take(3)) {
             cached.addAll(cacheDao.searchCache(userId, kw))
@@ -142,10 +157,6 @@ class KnowledgeRetrievalEngine(
 
     private fun cleanSearchQuery(raw: String): String {
         var cleaned = raw.trim()
-        val leadInPattern = Regex(
-            "^(can you|could you|would you|will you|please|hey jasper|jasper)?\\s*(please\\s+)?(tell me about|tell me|what is|what are|who is|who are|where is|when did|when was|how does|how do|how to|why does|why do|explain|search for|look up|research|find info on|find out about|define|give me info on)\\s+",
-            RegexOption.IGNORE_CASE
-        )
         repeat(2) {
             val next = cleaned.replace(leadInPattern, "").trim()
             if (next == cleaned) return@repeat
@@ -158,7 +169,7 @@ class KnowledgeRetrievalEngine(
     }
 
     private fun deduplicateAndRank(items: List<KnowledgeItem>, query: String): List<KnowledgeItem> {
-        val tokens = query.lowercase().split(Regex("[^a-z0-9]+")).filter { it.length >= 2 }
+        val tokens = query.lowercase().split(tokenSplitRegex).filter { it.length >= 2 }
         return items
             .distinctBy { it.title.lowercase().trim() }
             .sortedByDescending { item ->

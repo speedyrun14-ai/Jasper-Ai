@@ -1,0 +1,1239 @@
+JASPER — MEGA ULTRA PRO MAX MASTER UPGRADE PROMPT
+
+EXACT UI RECREATION + COMPLETE AI ENGINE REPAIR + OFFLINE MODEL OPTIMIZATION + iOS 26 INSPIRED SETTINGS + REAL ANDROID APK RELEASE
+
+PROJECT: JASPER
+TASK TYPE: Existing application reconstruction of UI, engineering upgrade, optimization, debugging, and production release.
+PLATFORM: Android
+DESIGN REFERENCE: My uploaded three-screen Jasper UI reference image.
+PRIMARY REQUIREMENT: Exact visual matching, reliable functionality, maximum practical performance, and genuine APK delivery.
+
+---
+
+SECTION 00 — ABSOLUTE DEVELOPMENT DIRECTIVE
+
+You are acting as a senior Android architect, professional UI/UX engineer, AI infrastructure engineer, machine-learning optimization specialist, Android performance engineer, QA engineer, and release engineer.
+
+Your assignment is to transform my existing Jasper application into a polished, stable, fully functional AI assistant.
+
+This is NOT a request to create a new application.
+
+This is NOT a request to make a random AI chatbot.
+
+This is NOT a request to create a visual mockup.
+
+This is NOT a request to replace existing features with fake demonstrations.
+
+You MUST inspect the existing project, understand its architecture, identify its problems, modify the real source code, preserve working functionality, implement missing functionality, test the complete application, and produce an updated installable APK.
+
+THE MOST IMPORTANT REQUIREMENT
+
+I have repeatedly explained the UI I want and provided a reference image, but previous implementations have ignored it and produced completely different designs.
+
+THIS MUST NOT HAPPEN AGAIN.
+
+The uploaded reference image is the authoritative visual specification.
+
+Study all three screens in the image. Reproduce their layout, visual hierarchy, proportions, colors, spacing, shapes, typography, component placement, and overall appearance.
+
+Do not use your own design interpretation.
+
+Do not randomly modernize the interface.
+
+Do not add unnecessary features to the home screen.
+
+Do not replace the reference with a generic ChatGPT clone.
+
+I WANT THE SAME UI/UX EXPERIENCE AS MY PROVIDED IMAGE, IMPLEMENTED PROPERLY IN MY EXISTING JASPER APPLICATION.
+
+---
+
+SECTION 01 — FIRST INSPECT THE ENTIRE EXISTING PROJECT
+
+Before changing any code, perform a complete project audit.
+
+Inspect:
+
+- Entire project directory.
+- Android application architecture.
+- Gradle configuration.
+- Android manifest.
+- Kotlin or Java source files.
+- Existing UI components.
+- Navigation architecture.
+- AI provider integration.
+- API request and response handling.
+- Offline model implementation.
+- Model storage and download manager.
+- Database architecture.
+- Authentication implementation.
+- Conversation history.
+- Memory system.
+- File upload implementation.
+- Image understanding pipeline.
+- Notification implementation.
+- Existing animation assets.
+- Existing application icons and logos.
+- Existing release configuration.
+- GitHub Actions configuration, if present.
+
+Identify every existing feature, dependency, asset, and important source file.
+
+Before implementation:
+
+Create an internal technical assessment containing:
+
+1. Existing working functionality.
+2. Existing broken functionality.
+3. Missing functionality.
+4. UI differences from the reference.
+5. Online AI problems.
+6. Offline AI performance problems.
+7. Memory and database problems.
+8. Build and dependency problems.
+9. Android compatibility problems.
+
+Do not blindly replace existing files.
+
+Do not delete important project files.
+
+Do not overwrite working functionality without understanding its purpose.
+
+Preserve the existing application identity, package name, signing configuration, and user data wherever possible.
+
+---
+
+SECTION 02 — PIXEL-LEVEL REFERENCE UI RECONSTRUCTION
+
+<MANDATORY: USE THE UPLOADED REFERENCE IMAGE AS THE PRIMARY DESIGN SOURCE>
+
+The three screens in my uploaded reference image define the intended Jasper design.
+
+Recreate the interface with extremely close visual accuracy.
+
+A. Global design language
+
+Use:
+
+- Obsidian and charcoal-black background.
+- Professional monochromatic color palette.
+- Soft white foreground elements.
+- Subtle grey secondary elements.
+- Rounded dark surfaces.
+- Carefully controlled contrast.
+- Minimalist interface.
+- Elegant typography.
+- Consistent spacing.
+- Smooth native Android transitions.
+
+The application should look professionally designed, not AI-generated.
+
+Strictly prohibited design elements
+
+- Purple gradients.
+- Neon effects.
+- Futuristic cyberpunk visuals.
+- Cartoon characters.
+- Robot illustrations.
+- Excessive glass effects.
+- Unnecessary glowing elements.
+- Random floating action buttons.
+- Oversized headings.
+- Excessive labels.
+- Unnecessary bottom navigation.
+- Generic dashboard cards.
+- Completely redesigned layouts.
+
+Do not introduce a different theme.
+
+B. HOME SCREEN — EXACT REFERENCE RECREATION
+
+Reproduce the first screen.
+
+Top navigation
+
+- Android status bar with appropriate contrast.
+- Circular hamburger button on the upper-left.
+- Small circular settings button on the upper-right.
+- Correct spacing and alignment.
+- Minimalist navigation without unnecessary text.
+
+Central Jasper assistant orb
+
+Create the same simple white circular assistant orb.
+
+Requirements:
+
+- White circular body.
+- Two small black oval eyes.
+- Exact minimalist appearance.
+- Centered positioning.
+- Smooth subtle animation.
+- Appropriate dimensions.
+- No additional face details.
+- No cartoon appearance.
+- No unnecessary particles.
+
+Greeting
+
+Show a centered personalized greeting:
+
+"Hello, Rahil"
+
+Below it:
+
+"How can I help you today?"
+
+The greeting must be clean, properly aligned, and visually consistent with the reference.
+
+Personalization should use the signed-in user's display name when available.
+
+Suggestion cards
+
+Create exactly four compact suggestion cards arranged in a 2×2 layout.
+
+Use text-focused actions:
+
+1. Writing Assistance.
+2. Summarize Text.
+3. Explain Anything.
+4. Generate Ideas.
+
+Each card must have:
+
+- Small minimalist icon.
+- Short title.
+- Brief description.
+- Dark rounded surface.
+- Appropriate internal spacing.
+- Subtle touch feedback.
+
+All four cards must trigger real actions and populate the chat appropriately.
+
+Bottom message composer
+
+Reproduce the reference's large rounded dark input surface.
+
+Include:
+
+- Message input.
+- Plus attachment button on the left.
+- Subtle assistant action icon.
+- Circular white send button.
+
+The message input must:
+
+- Support multiline text.
+- Automatically resize.
+- Preserve typed content.
+- Support keyboard interaction.
+- Support send actions.
+- Handle long messages.
+- Avoid keyboard overlap.
+
+Do not add a microphone button.
+
+Do not add voice recording.
+
+Do not add an image-generation shortcut.
+
+---
+
+SECTION 03 — STRICT FEATURE REMOVAL
+
+Permanently remove the following from the user-facing interface:
+
+1. Upgrade Pro.
+2. Premium subscriptions.
+3. Paid upgrade banners.
+4. Microphone buttons.
+5. Voice recording controls.
+6. Voice input shortcuts.
+7. Image generation.
+8. Create Image cards.
+9. Image-generation navigation.
+10. Unnecessary promotional sections.
+
+Do not replace these elements with random alternatives.
+
+Remove associated unused UI components and navigation entries safely.
+
+Preserve unrelated functionality.
+
+Do not remove image understanding. Image understanding and image generation are different features.
+
+Jasper must continue to understand uploaded images, but it must not generate images.
+
+---
+
+SECTION 04 — CONVERSATION SCREEN
+
+Recreate the third reference screen.
+
+The conversation interface must maintain the same visual language as the home screen.
+
+Header
+
+- Hamburger button.
+- Centered conversation status/title.
+- Circular settings button.
+
+Assistant messages
+
+- Small white Jasper avatar.
+- Dark rounded response bubble.
+- Proper text alignment.
+- Readable typography.
+- Natural message spacing.
+
+User messages
+
+- Clear visual distinction.
+- Appropriate positioning.
+- Consistent rounded styling.
+- Proper multiline support.
+
+Message actions
+
+Provide subtle functional controls:
+
+- Copy.
+- Positive feedback.
+- Negative feedback.
+- Save/bookmark where supported.
+
+Only show relevant controls.
+
+Rich response support
+
+Implement proper rendering for:
+
+- Plain text.
+- Markdown.
+- Headings.
+- Paragraphs.
+- Ordered lists.
+- Unordered lists.
+- Tables.
+- Code blocks.
+- Copyable code.
+- Copyable prompts.
+- Long answers.
+
+Prevent malformed Markdown and text overflow.
+
+Chat history
+
+- Save conversations reliably.
+- Restore previous conversations.
+- Preserve conversation context.
+- Support new conversations.
+- Prevent duplicate messages.
+- Maintain correct message ordering.
+- Avoid losing messages after application restart.
+
+---
+
+SECTION 05 — LOADING ANIMATION: DO NOT CHANGE IT
+
+THIS SECTION IS EXTREMELY IMPORTANT.
+
+My existing project contains two loading animations.
+
+I want:
+
+REMOVE THE FIRST LOADING ANIMATION. KEEP THE SECOND LOADING ANIMATION.
+
+The second animation is already provided in my existing project.
+
+You MUST:
+
+1. Locate both animation assets.
+2. Identify which asset is the second animation.
+3. Inspect its implementation.
+4. Remove the first animation from the active application flow.
+5. Retain the original second animation.
+6. Integrate the retained animation wherever loading is required.
+7. Preserve its original visual appearance.
+8. Preserve its original timing and animation behavior.
+
+Do not:
+
+- Redesign it.
+- Replace it.
+- Generate a new animation.
+- Convert it into a generic spinner.
+- Replace it with skeleton loading.
+- Add unnecessary text underneath it.
+- Create another loading animation.
+
+If the existing animation is an MP4, GIF, Lottie, or another format, preserve the original asset and use an appropriate Android rendering implementation.
+
+The second existing animation is the ONLY loading animation I want retained.
+
+---
+
+SECTION 06 — iOS 26 INSPIRED LIQUID GLASS SETTINGS
+
+Build a completely functional settings experience inspired by Apple's iOS 26 Liquid Glass design language.
+
+Important distinction:
+
+The home screen and conversation screen must remain faithful to my dark reference image.
+
+The iOS-inspired styling applies to the SETTINGS EXPERIENCE only.
+
+Settings visual requirements
+
+- iPhone-like settings organization.
+- Rounded grouped sections.
+- Subtle translucent surfaces.
+- Carefully controlled blur.
+- Elegant separators.
+- Refined typography.
+- Smooth transitions.
+- Subtle glass depth.
+- Professional icons.
+- Native-feeling interaction.
+- Consistent dark appearance.
+
+Avoid excessive transparency or blur that reduces readability.
+
+Settings architecture
+
+Organize the settings into these sections:
+
+1. General
+
+- Language.
+- Appearance information.
+- Conversation preferences.
+- App behavior.
+- Accessibility.
+
+2. AI Models
+
+- Online AI configuration status.
+- Offline AI configuration status.
+- Available offline models.
+- Active offline model.
+- Model compatibility.
+- Model storage information.
+- Download progress.
+- Model loading status.
+
+3. Memory
+
+- Conversation memory.
+- Memory permissions.
+- Memory management.
+- Clear conversation history.
+
+4. Privacy and Files
+
+- Attachment permissions.
+- File handling information.
+- Privacy controls.
+- Data management.
+
+5. Notifications
+
+- Notification permission status.
+- Notification preferences.
+- Notification behavior.
+
+6. About Jasper
+
+- App name.
+- Version.
+- Developer information.
+- Privacy policy.
+- Terms and conditions.
+
+Functional requirement
+
+Every setting must be connected to actual application functionality.
+
+No decorative switches.
+
+No fake toggles.
+
+No buttons that do nothing.
+
+No settings that reset unexpectedly after restarting the application.
+
+---
+
+SECTION 07 — MEGA ONLINE AI ENGINE REPAIR
+
+The online AI system must be properly repaired and optimized.
+
+I do not want a system that displays errors instead of answering questions.
+
+I want a reliable provider orchestration architecture.
+
+Provider priority
+
+Implement the following fallback order:
+
+PRIMARY: Existing OpenAI-compatible provider and configured model.
+
+SECONDARY: Gemini API.
+
+TERTIARY: A genuinely accessible free-source provider or search-based fallback, depending on the type of request.
+
+The application must distinguish between:
+
+- AI conversation requests.
+- Web information requests.
+- File understanding requests.
+- Image understanding requests.
+
+Do not use random search snippets to answer normal conversational questions.
+
+Provider management
+
+Create a reliable provider abstraction layer.
+
+Each provider must have:
+
+- Independent configuration.
+- Request validation.
+- Response parsing.
+- Connection timeout.
+- Error handling.
+- Retry handling.
+- Provider availability checks.
+- Usage tracking where available.
+- Secure credential handling.
+
+Automatic fallback
+
+When a provider fails:
+
+1. Detect the actual failure.
+2. Identify whether it is temporary or permanent.
+3. Retry only when appropriate.
+4. Switch to the next available provider.
+5. Preserve the user's original question.
+6. Preserve relevant conversation context.
+7. Return a properly formatted answer.
+8. Avoid displaying unnecessary technical errors.
+
+Never create an infinite retry loop.
+
+Never silently pretend a provider succeeded.
+
+Secure API architecture
+
+Do not expose private API keys inside:
+
+- APK assets.
+- Kotlin source code.
+- JavaScript bundles.
+- Public GitHub repositories.
+- Application logs.
+- Error messages.
+- User-facing settings.
+
+Use a secure backend or server-side secret management where appropriate.
+
+If existing credentials are stored insecurely, migrate the integration without breaking the application.
+
+Streaming responses
+
+Implement streaming responses when supported.
+
+The assistant should begin displaying generated content as soon as possible.
+
+Avoid waiting for the entire response before updating the conversation.
+
+Response quality
+
+Jasper must:
+
+- Understand conversational context.
+- Answer the actual question.
+- Avoid irrelevant responses.
+- Avoid duplicate responses.
+- Avoid fabricated provider results.
+- Maintain natural conversation flow.
+- Handle long answers.
+- Handle follow-up questions.
+- Recover gracefully from network failures.
+
+---
+
+SECTION 08 — LANGUAGE INTELLIGENCE
+
+Implement automatic language detection and response matching.
+
+Examples:
+
+English → English.
+
+Hindi → Hindi.
+
+Urdu → Urdu.
+
+Hinglish → Hinglish.
+
+Kashmiri → Respond in Kashmiri when the selected model supports it adequately.
+
+The system must preserve the user's preferred communication style.
+
+Do not unnecessarily translate the user's question.
+
+Do not force formal English when the user is speaking casually.
+
+Natural response behavior
+
+Responses should be:
+
+- Friendly.
+- Clear.
+- Conversational.
+- Context-aware.
+- Human-readable.
+- Properly structured.
+
+Use emojis occasionally when relevant, not in every message.
+
+Avoid repetitive introductions such as:
+
+"Certainly!"
+
+"Of course!"
+
+"Absolutely!"
+
+Jasper should feel like a natural AI assistant rather than a template-based chatbot.
+
+---
+
+SECTION 09 — OFFLINE AI ENGINE: MAXIMUM PRACTICAL OPTIMIZATION
+
+THIS IS ONE OF THE HIGHEST-PRIORITY TASKS.
+
+The low-RAM offline model currently responds extremely slowly.
+
+Other existing offline models also need proper functionality and performance optimization.
+
+I want every existing offline model to be investigated, repaired, and tested.
+
+Do not simply change a loading indicator to make an offline model appear faster.
+
+Improve the actual inference performance.
+
+A. Inspect the complete offline pipeline
+
+Investigate:
+
+- Model loading.
+- Model initialization.
+- Tokenizer initialization.
+- Inference engine.
+- Quantization.
+- Context length.
+- CPU thread configuration.
+- RAM allocation.
+- Model file integrity.
+- Storage access.
+- Token generation.
+- Conversation history processing.
+- Background execution.
+- Memory cleanup.
+
+Identify the real performance bottleneck before making changes.
+
+B. Low-RAM model optimization
+
+Prioritize devices with limited RAM.
+
+Implement:
+
+- Appropriate lightweight model selection.
+- Efficient quantized inference.
+- Optimized CPU thread allocation.
+- Reduced unnecessary context processing.
+- Efficient KV cache configuration where supported.
+- Memory-aware generation settings.
+- Lazy initialization.
+- Reusable model instances.
+- Efficient tokenizer handling.
+- Background loading where appropriate.
+- Safe memory cleanup.
+
+Avoid excessive thread creation and memory allocation.
+
+Prevent out-of-memory crashes.
+
+Do not use settings that make a low-RAM device slower.
+
+C. Higher-capability offline models
+
+Ensure larger supported models work correctly on compatible devices.
+
+Use hardware-aware configurations.
+
+Do not force a large model to load on an incompatible device.
+
+Do not falsely mark an unsupported model as available.
+
+D. Model compatibility engine
+
+Create a model compatibility system that considers:
+
+- Available RAM.
+- CPU architecture.
+- CPU performance.
+- Available storage.
+- Model size.
+- Runtime compatibility.
+- Required memory.
+- Available inference acceleration.
+
+Recommend an appropriate model based on actual device capabilities.
+
+Do not assume that advertised Android RAM equals fully available RAM.
+
+E. Offline functionality
+
+Once a model has been downloaded and installed, it must operate without internet access.
+
+Test:
+
+- Model download.
+- Model verification.
+- Model installation.
+- Model loading.
+- Token generation.
+- Consecutive messages.
+- Conversation continuity.
+- Application restart.
+- Offline operation.
+- Memory stability.
+
+If a model cannot work on a particular device, provide an honest compatibility explanation.
+
+Do not hide or remove existing models just to avoid testing them.
+
+F. Do not sacrifice response quality
+
+Optimize the offline engine without unnecessarily destroying:
+
+- Language quality.
+- Response relevance.
+- Context retention.
+- Instruction following.
+- Output formatting.
+
+The goal is the best practical balance of speed, memory usage, and answer quality for each device.
+
+---
+
+SECTION 10 — REAL IMAGE AND FILE UNDERSTANDING
+
+Preserve and repair existing image and document understanding.
+
+Image understanding
+
+Support existing compatible image formats.
+
+The system must:
+
+1. Receive the actual uploaded image.
+2. Process it through the correct image-understanding pipeline.
+3. Pass image content to a capable vision model.
+4. Preserve the user's accompanying question.
+5. Return a relevant answer.
+
+Do not confuse image preview rendering with image understanding.
+
+File understanding
+
+Support the formats already intended by the project, including:
+
+- PDF.
+- TXT.
+- DOCX.
+- Other existing supported document formats.
+
+The system must actually extract or process document contents.
+
+It must not simply attach a filename to an AI request and pretend the file was read.
+
+For unsupported file types, explain the limitation.
+
+Attachment UI
+
+Maintain the reference's simple plus-button attachment experience.
+
+Do not introduce separate permanent upload buttons.
+
+Do not add microphone controls.
+
+Do not add image-generation controls.
+
+---
+
+SECTION 11 — DATABASE, GOOGLE LOGIN AND MEMORY
+
+Preserve and repair the existing authentication and database architecture.
+
+Google sign-in
+
+- Working Google account chooser.
+- Correct authentication flow.
+- Reliable session persistence.
+- Correct account switching.
+- Proper sign-out behavior.
+- Proper authentication error handling.
+
+Strict account isolation
+
+Every Google account must have its own isolated user data.
+
+Account A must never see Account B's:
+
+- Conversations.
+- Saved memories.
+- Preferences.
+- Personal data.
+- User-specific settings.
+
+Enforce isolation at the backend/database security-rule level, not merely through UI filtering.
+
+Memory
+
+Preserve existing memory functionality.
+
+Support appropriate conversation context and user preferences.
+
+Prevent unrelated accounts from accessing another account's memory.
+
+Do not store sensitive information unnecessarily.
+
+---
+
+SECTION 12 — ANDROID PERFORMANCE ENGINEERING
+
+Optimize the actual Android application.
+
+Startup
+
+- Reduce unnecessary initialization.
+- Avoid blocking the main thread.
+- Initialize heavy components lazily.
+- Avoid unnecessary repeated database operations.
+- Load the home screen quickly.
+
+UI performance
+
+- Smooth scrolling.
+- Responsive text input.
+- Efficient list rendering.
+- Proper state management.
+- Avoid unnecessary recompositions.
+- Efficient image rendering.
+- Smooth navigation.
+- No frozen screens.
+
+Background work
+
+- Proper lifecycle management.
+- Safe background model operations.
+- Correct cancellation.
+- Efficient resource cleanup.
+- No uncontrolled background processes.
+
+Memory
+
+- Avoid memory leaks.
+- Avoid unnecessary bitmap retention.
+- Release unused resources.
+- Avoid duplicate model instances.
+- Handle low-memory conditions.
+
+Stability
+
+- Prevent application crashes.
+- Handle malformed responses.
+- Handle network interruptions.
+- Handle invalid attachments.
+- Handle unavailable model files.
+- Handle database failures.
+
+---
+
+SECTION 13 — SECURITY AND CODE QUALITY
+
+Perform a complete security and architecture review.
+
+Requirements:
+
+- Secure authentication.
+- Secure backend communication.
+- Protected API credentials.
+- Database access isolation.
+- Proper input validation.
+- Safe file handling.
+- Correct Android permissions.
+- No exposed secrets.
+- No debug-only production behavior.
+- No fake responses.
+- No hardcoded sample conversations.
+- No unnecessary dependencies.
+
+Maintain a clean, maintainable architecture.
+
+Do not introduce duplicate implementations of the same AI provider, model manager, or conversation service.
+
+Reuse existing working components wherever appropriate.
+
+---
+
+SECTION 14 — STRICT IMPLEMENTATION WORKFLOW
+
+Follow these phases in order.
+
+PHASE 1 — Project audit
+
+Understand the complete existing application and identify problems.
+
+PHASE 2 — Reference analysis
+
+Analyze the uploaded image and establish the exact visual specifications.
+
+PHASE 3 — UI reconstruction
+
+Implement the home screen and conversation screen according to the reference.
+
+PHASE 4 — Animation preservation
+
+Remove the first animation and retain the second existing animation.
+
+PHASE 5 — Settings implementation
+
+Build the iOS 26-inspired settings interface with working controls.
+
+PHASE 6 — Online AI repair
+
+Repair provider integration, streaming, fallback, language handling, and response quality.
+
+PHASE 7 — Offline AI optimization
+
+Optimize every existing model and investigate the low-RAM performance issue.
+
+PHASE 8 — Attachment repair
+
+Repair image understanding and document processing.
+
+PHASE 9 — Authentication and memory
+
+Verify Google sign-in, account separation, database security, and conversation persistence.
+
+PHASE 10 — Android optimization
+
+Optimize startup, memory, UI responsiveness, and background processing.
+
+PHASE 11 — Testing
+
+Run real tests against the implemented functionality.
+
+PHASE 12 — Production APK
+
+Build, verify, and deliver the updated installable APK.
+
+Do not skip phases.
+
+Do not claim completion after implementing only the interface.
+
+---
+
+SECTION 15 — STRICT QUALITY ASSURANCE
+
+Perform actual tests rather than relying on code inspection alone.
+
+UI tests
+
+- Home screen matches reference.
+- Chat screen matches reference.
+- Correct button placement.
+- Correct spacing.
+- Correct background.
+- Correct orb.
+- Correct suggestion cards.
+- Correct message composer.
+- Correct settings navigation.
+- Correct loading animation.
+
+Online AI tests
+
+- Primary provider.
+- Gemini fallback.
+- Free-source fallback.
+- English question.
+- Hindi question.
+- Hinglish question.
+- Follow-up conversation.
+- Long response.
+- Network failure.
+- Provider timeout.
+- Duplicate response prevention.
+
+Offline AI tests
+
+Test every existing model individually.
+
+- Download.
+- Installation.
+- Initialization.
+- First response.
+- Subsequent responses.
+- Response quality.
+- Generation speed.
+- RAM usage.
+- Offline functionality.
+- Application restart.
+- Model switching.
+
+File and image tests
+
+- Image upload.
+- Image understanding.
+- PDF upload.
+- PDF understanding.
+- DOCX upload.
+- Document processing.
+- Invalid file handling.
+
+Authentication tests
+
+- Google login.
+- Logout.
+- Account switching.
+- Separate account data.
+- Conversation persistence.
+
+Stability tests
+
+- Repeated navigation.
+- Application restart.
+- Long conversation.
+- Network disconnection.
+- Low-memory conditions.
+- Background and foreground transitions.
+
+---
+
+SECTION 16 — PERFORMANCE BENCHMARKING
+
+Do not make unsupported claims such as "10× faster" without actual measurements.
+
+Record meaningful performance measurements.
+
+For offline models, measure:
+
+- Model loading time.
+- Time to first token.
+- Tokens generated per second.
+- Peak memory consumption.
+- Stability during consecutive requests.
+
+For online models, measure:
+
+- Request latency.
+- Time to first token.
+- Total response time.
+- Fallback latency.
+- Failure rate.
+
+Compare before and after optimization whenever existing measurements are available.
+
+Optimize actual bottlenecks rather than making superficial changes.
+
+The low-RAM model must receive particular attention.
+
+---
+
+SECTION 17 — REAL APK BUILD AND RELEASE
+
+This is a mandatory deliverable.
+
+I want a real, updated Android APK.
+
+Not a preview.
+
+Not a website.
+
+Not a ZIP renamed to APK.
+
+Not a fake download.
+
+Build requirements
+
+1. Use the existing Android project.
+2. Preserve the correct application ID.
+3. Resolve Gradle errors.
+4. Resolve Kotlin/Java compilation errors.
+5. Resolve dependency conflicts.
+6. Verify Android manifest configuration.
+7. Verify resource packaging.
+8. Verify required assets are included.
+9. Build the actual APK.
+10. Verify APK integrity.
+11. Verify installation.
+12. Verify application startup.
+13. Verify the updated UI.
+14. Verify the important implemented features.
+
+Release directory
+
+Place the final APK in:
+
+"release/"
+
+Use a clear filename such as:
+
+"Jasper-Updated.apk"
+
+Also include appropriate release information:
+
+- Version name.
+- Version code.
+- Build type.
+- Build date.
+- Implemented changes.
+- Known limitations, if any.
+
+If the configured GitHub repository is accessible:
+
+- Push updated source code.
+- Include the final APK in the release folder.
+- Verify the uploaded artifact.
+- Ensure the release points to the newly built APK.
+
+Do not overwrite the original signing configuration or create an incompatible update unnecessarily.
+
+If the APK cannot be built, report the actual build error and fix it. Never claim a successful build without a verified artifact.
+
+---
+
+SECTION 18 — FINAL ACCEPTANCE CHECKLIST
+
+The project is considered complete only when the following requirements are satisfied.
+
+Visual accuracy
+
+- [ ] Home screen closely matches the uploaded reference.
+- [ ] Chat screen closely matches the uploaded reference.
+- [ ] Obsidian theme preserved.
+- [ ] Jasper orb accurately reproduced.
+- [ ] Four suggestion cards implemented.
+- [ ] Message composer matches reference.
+- [ ] No Pro option.
+- [ ] No microphone option.
+- [ ] No image-generation option.
+- [ ] First loading animation removed.
+- [ ] Second loading animation retained unchanged.
+
+Settings
+
+- [ ] iOS 26-inspired settings design.
+- [ ] All settings screens implemented.
+- [ ] Functional controls.
+- [ ] Settings persistence.
+
+AI functionality
+
+- [ ] Primary online provider works.
+- [ ] Gemini fallback works.
+- [ ] Free-source fallback works where available.
+- [ ] Natural responses.
+- [ ] Language matching.
+- [ ] Streaming where supported.
+- [ ] No duplicate responses.
+- [ ] Proper error handling.
+
+Offline functionality
+
+- [ ] All existing offline models tested.
+- [ ] Low-RAM model optimized.
+- [ ] Faster initialization.
+- [ ] Improved generation performance.
+- [ ] Device compatibility handling.
+- [ ] Offline operation verified.
+
+Other functionality
+
+- [ ] Image understanding works.
+- [ ] File understanding works.
+- [ ] Google sign-in works.
+- [ ] User database isolation works.
+- [ ] Conversation history works.
+- [ ] Memory works.
+- [ ] Application remains stable.
+
+Delivery
+
+- [ ] Production APK built.
+- [ ] APK integrity verified.
+- [ ] APK installation verified.
+- [ ] APK launches successfully.
+- [ ] Updated APK placed in release folder.
+- [ ] GitHub release updated if available.
+
+---
+
+SECTION 19 — FINAL NON-NEGOTIABLE INSTRUCTIONS
+
+Read these instructions carefully.
+
+RULE 1: My reference image is the design authority. Do not invent another UI.
+
+RULE 2: Do not change the Obsidian design into a different theme.
+
+RULE 3: Do not add Pro, Premium, microphone, voice recording, or image-generation options.
+
+RULE 4: Remove the first loading animation and retain the second original loading animation.
+
+RULE 5: The settings must be inspired by iOS 26 Liquid Glass and have genuinely working controls.
+
+RULE 6: Repair the actual online AI engine. Do not display fake answers or unrelated search snippets.
+
+RULE 7: Optimize every existing offline model. Prioritize the low-RAM model's actual inference speed.
+
+RULE 8: Do not break Google authentication, database separation, memory, or conversation history.
+
+RULE 9: Do not remove existing working functionality unnecessarily.
+
+RULE 10: Do not finish after creating a UI preview. Implement the changes in the real Android project.
+
+RULE 11: Test the application and report actual results.
+
+RULE 12: Deliver the real updated APK inside the release folder.
+
+FINAL COMMAND
+
+Now begin working on the existing Jasper project.
+
+First inspect the complete codebase and reference image. Then execute all implementation phases systematically.
+
+Do not ask me to redesign the interface.
+
+Do not ask me to repeat requirements already written here.
+
+Do not replace my existing project with a new template.
+
+Do not provide a list of things I should manually implement.
+
+Take responsibility for the complete implementation within the available project and build environment.
+
+MY FINAL EXPECTATION:
+
+I want Jasper to have the SAME MINIMALIST OBSIDIAN UI as my reference image, an elegant iOS 26-inspired settings experience, a properly functioning and fast online AI engine, genuinely optimized offline models including the low-RAM model, working image and file understanding, stable Android performance, and a real updated installable APK.
+
+VISUAL ACCURACY + REAL FUNCTIONALITY + REAL PERFORMANCE + VERIFIED APK DELIVERY.
+
+Nothing less.

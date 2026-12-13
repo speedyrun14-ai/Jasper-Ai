@@ -20,6 +20,12 @@ interface ConversationDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(entities: List<LocalConversationEntity>)
 
+    @Query("SELECT * FROM conversations WHERE userId = :userId AND syncPending = 1 ORDER BY updatedAtMillis ASC")
+    suspend fun getPendingSyncConversations(userId: String): List<LocalConversationEntity>
+
+    @Query("UPDATE conversations SET syncPending = 0 WHERE userId = :userId AND id = :conversationId AND updatedAtMillis <= :syncedUpToMillis")
+    suspend fun markSynced(userId: String, conversationId: String, syncedUpToMillis: Long)
+
     @Query("DELETE FROM conversations WHERE userId = :userId AND id = :conversationId")
     suspend fun deleteById(userId: String, conversationId: String)
 
@@ -44,11 +50,26 @@ interface MessageDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(entities: List<LocalMessageEntity>)
 
+    @Query("SELECT * FROM messages WHERE userId = :userId AND syncPending = 1 ORDER BY createdAtMillis ASC")
+    suspend fun getPendingSyncMessages(userId: String): List<LocalMessageEntity>
+
+    @Query("UPDATE messages SET syncPending = 0 WHERE userId = :userId AND id = :messageId AND updatedAtMillis <= :syncedUpToMillis")
+    suspend fun markSynced(userId: String, messageId: String, syncedUpToMillis: Long)
+
     @Query("DELETE FROM messages WHERE userId = :userId AND conversationId = :conversationId")
     suspend fun deleteForConversation(userId: String, conversationId: String)
 
     @Query("DELETE FROM messages WHERE userId = :userId AND id = :messageId")
     suspend fun deleteById(userId: String, messageId: String)
+
+    @Query("UPDATE messages SET feedback = :feedback WHERE userId = :userId AND id = :messageId")
+    suspend fun updateFeedback(userId: String, messageId: String, feedback: Int)
+
+    @Query("UPDATE messages SET bookmarked = :bookmarked WHERE userId = :userId AND id = :messageId")
+    suspend fun updateBookmarked(userId: String, messageId: String, bookmarked: Boolean)
+
+    @Query("SELECT * FROM messages WHERE userId = :userId AND bookmarked = 1 ORDER BY updatedAtMillis DESC")
+    fun observeBookmarkedMessages(userId: String): Flow<List<LocalMessageEntity>>
 
     @Query("DELETE FROM messages WHERE userId = :userId")
     suspend fun clearAllForUser(userId: String)
@@ -118,6 +139,9 @@ interface AgentRunDao {
 interface DownloadedModelDao {
     @Query("SELECT * FROM downloaded_models WHERE userId = :userId ORDER BY downloadedAtMillis DESC")
     fun observeModels(userId: String): Flow<List<DownloadedModelEntity>>
+
+    @Query("SELECT * FROM downloaded_models WHERE userId = :userId AND modelId = :modelId LIMIT 1")
+    fun observeModel(userId: String, modelId: String): Flow<DownloadedModelEntity?>
 
     @Query("SELECT * FROM downloaded_models WHERE userId = :userId AND modelId = :modelId LIMIT 1")
     suspend fun getModel(userId: String, modelId: String): DownloadedModelEntity?

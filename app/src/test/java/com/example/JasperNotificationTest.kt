@@ -210,4 +210,40 @@ class JasperNotificationTest {
         assertEquals("conv_42", parsed?.conversationId)
         assertEquals(JasperNotificationHelper.DESTINATION_CHAT, parsed?.destination)
     }
+
+    @Test
+    fun `all jasper notifications use ic_stat_jasper small icon, brand color, large logo, and post offline ai ready alert`() {
+        val app = context as Application
+        val shadowApp = Shadows.shadowOf(app)
+        shadowApp.grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val shadowNotificationManager = Shadows.shadowOf(manager)
+
+        JasperNotificationHelper.createNotificationChannels(context)
+        assertNotNull(manager.getNotificationChannel(JasperNotificationHelper.CHANNEL_MODEL_READY))
+        assertNotNull(manager.getNotificationChannel(JasperNotificationHelper.CHANNEL_MODEL_DOWNLOAD))
+
+        val downloadNotification = JasperNotificationHelper.buildModelDownloadNotification(
+            context = context,
+            progressPercent = 42,
+            downloadedMb = 514L,
+            totalMb = 1223L,
+            speedMbPerSec = 6.4f
+        )
+        assertEquals(R.drawable.ic_stat_jasper, downloadNotification.smallIcon.resId)
+        assertEquals(JasperNotificationHelper.JASPER_BRAND_COLOR, downloadNotification.color)
+        assertNotNull(downloadNotification.getLargeIcon())
+
+        val readyPosted = JasperNotificationHelper.showModelReadyNotification(context, userId = "u1")
+        assertTrue(readyPosted)
+        val postedReady = shadowNotificationManager.getNotification(JasperNotificationHelper.MODEL_READY_NOTIFICATION_ID)
+        assertNotNull(postedReady)
+        assertEquals(R.drawable.ic_stat_jasper, postedReady.smallIcon.resId)
+        assertEquals(JasperNotificationHelper.JASPER_BRAND_COLOR, postedReady.color)
+        assertNotNull(postedReady.getLargeIcon())
+
+        val readyLaunch = Shadows.shadowOf(postedReady.contentIntent).savedIntent
+        val parsedTarget = JasperNotificationHelper.parseLaunchTarget(readyLaunch)
+        assertEquals(JasperNotificationHelper.DESTINATION_OFFLINE_AI, parsedTarget?.destination)
+    }
 }

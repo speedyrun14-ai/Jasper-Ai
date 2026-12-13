@@ -1,0 +1,32 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+
+  jasper-gateway:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - ollama
+    environment:
+      UPSTREAM_LLM_BASE_URL: "http://ollama:11434/v1"
+      JASPER_DEFAULT_MODEL: "${JASPER_DEFAULT_MODEL:-qwen2.5:7b-instruct}"
+      JASPER_SERVER_TOKEN: "${JASPER_SERVER_TOKEN:-change-me-strong-token}"
+      FIREBASE_PROJECT_ID: "${FIREBASE_PROJECT_ID:-gen-lang-client-0423384251}"
+      CLOUDFLARE_ACCOUNT_ID: "${CLOUDFLARE_ACCOUNT_ID:-}"
+      CLOUDFLARE_API_TOKEN: "${CLOUDFLARE_API_TOKEN:-}"
+      CLOUDFLARE_IMAGE_MODEL: "${CLOUDFLARE_IMAGE_MODEL:-@cf/black-forest-labs/flux-1-schnell}"
+      IMAGE_DAILY_LIMIT: "${IMAGE_DAILY_LIMIT:-7}"
+      QUOTA_DB_PATH: "/data/jasper_quota.db"
+    volumes:
+      - jasper_quota_data:/data
+    ports:
+      - "8080:8080"
+
+volumes:
+  ollama_data:
+  jasper_quota_data:

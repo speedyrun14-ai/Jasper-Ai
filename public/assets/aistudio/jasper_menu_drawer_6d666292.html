@@ -1,0 +1,343 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jasper Menu Drawer — Jasper AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'voice-stop': '#E5484D',
+        'on-voice-stop': '#181818',
+        'light-primary': '#121315',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#27272A',
+        'light-on-primary-container': '#E5E1E4',
+        'light-secondary': '#5F5E5F',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E2DFE0',
+        'light-on-secondary-container': '#1B1B1D',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-background': '#FCF8FB',
+        'light-on-background': '#1B1B1D',
+        'light-surface': '#FCF8FB',
+        'light-surface-container-low': '#F6F3F5',
+        'light-surface-container': '#F0EDEF',
+        'light-surface-container-high': '#EAE7EA',
+        'light-surface-container-highest': '#E5E1E4',
+        'light-on-surface': '#1B1B1D',
+        'light-on-surface-variant': '#46464B',
+        'light-outline': '#77767B',
+        'light-outline-variant': '#C7C6CB',
+        'dark-primary': '#FFFFFF',
+        'dark-on-primary': '#131315',
+        'dark-primary-container': '#27272A',
+        'dark-on-primary-container': '#E5E1E4',
+        'dark-secondary': '#C9C6C7',
+        'dark-on-secondary': '#1B1B1D',
+        'dark-secondary-container': '#303034',
+        'dark-on-secondary-container': '#E5E1E4',
+        'dark-error': '#E5484D',
+        'dark-on-error': '#181818',
+        'dark-background': '#131315',
+        'dark-on-background': '#E5E1E4',
+        'dark-surface': '#131315',
+        'dark-surface-dim': '#0E0E10',
+        'dark-surface-bright': '#39393B',
+        'dark-surface-container-lowest': '#0E0E10',
+        'dark-surface-container-low': '#1B1B1D',
+        'dark-surface-container': '#201F21',
+        'dark-surface-container-high': '#2A2A2C',
+        'dark-surface-container-highest': '#353437',
+        'dark-on-surface': '#F4F4F5',
+        'dark-on-surface-variant': '#A1A1AA',
+        'dark-outline': '#71717A',
+        'dark-outline-variant': '#2E2E32',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'editorial': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '500' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '500' }],
+        'editorial-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;family=Playfair+Display:ital,wght@0,500;1,500&amp;family=Red+Hat+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .liquid-glass {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.03) 100%);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .liquid-glass-pill {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 100%);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 20px rgba(0, 0, 0, 0.4);
+    }
+    .liquid-glass-drawer {
+      background: linear-gradient(160deg, rgba(28, 28, 32, 0.88) 0%, rgba(16, 16, 19, 0.94) 100%);
+      backdrop-filter: blur(32px) saturate(180%);
+      -webkit-backdrop-filter: blur(32px) saturate(180%);
+      border-right: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 16px 0 48px rgba(0, 0, 0, 0.75);
+    }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased">
+  <div class="relative min-h-[884px] w-full max-w-md mx-auto bg-dark-surface overflow-hidden flex" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Dimmed Underlying Chat Preview Peeking on Right -->
+    <div class="pointer-events-none absolute inset-0 flex flex-col justify-between px-page-margin py-gutter-lg opacity-35" aria-hidden="true">
+      <div class="flex items-center justify-end pt-gutter-sm">
+        <div class="liquid-glass-pill w-10 h-10 rounded-full flex items-center justify-center text-dark-on-surface">
+          <span class="material-symbols-outlined text-[20px]">settings</span>
+        </div>
+      </div>
+      <div class="flex flex-col items-end gap-gutter-lg my-auto">
+        <div class="rounded-lg bg-dark-primary text-dark-on-primary px-4 py-2.5">
+          <span class="font-body text-body-md">Write a cohesive caption</span>
+        </div>
+        <div class="liquid-glass rounded-lg px-4 py-3 w-48">
+          <span class="font-body text-body-md text-dark-on-surface">Preparing write-up...</span>
+        </div>
+      </div>
+      <div class="liquid-glass-pill w-full h-12 rounded-full"></div>
+    </div>
+
+    <!-- iOS 26 Liquid Glass Side Drawer -->
+    <aside aria-label="Jasper navigation drawer" class="liquid-glass-drawer relative z-10 w-[84%] min-h-[884px] flex flex-col justify-between p-gutter-lg gap-gutter-md rounded-r-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+      <!-- Top Row: Mascot + Brand + New Chat Pill -->
+      <header class="flex items-center justify-between gap-gutter-sm pt-gutter-xs">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-full bg-dark-primary flex items-center justify-center gap-1 shrink-0 shadow-md" aria-hidden="true">
+            <span class="w-1 h-2 rounded-full bg-dark-on-primary"></span>
+            <span class="w-1 h-2 rounded-full bg-dark-on-primary"></span>
+          </div>
+          <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Jasper AI</span>
+        </div>
+
+        <!-- COMPONENT: button-with-icon -->
+        <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center gap-1.5 rounded-full bg-dark-primary text-dark-on-primary px-3.5 py-1.5 transition-opacity duration-state-change ease-state-change hover:opacity-90 active:scale-95">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add_comment</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">New chat</span>
+        </button>
+      </header>
+
+      <!-- Search Chats Liquid Glass Pill -->
+      <div class="liquid-glass-pill rounded-full px-3.5 py-2 flex items-center gap-2">
+        <span class="material-symbols-outlined text-[18px] text-dark-on-surface-variant" aria-hidden="true">search</span>
+        <input type="search" placeholder="Search chats" aria-label="Search chats" class="flex-1 bg-transparent border-0 p-0 text-body-md text-dark-on-surface placeholder:text-dark-on-surface-variant focus:ring-0">
+      </div>
+
+      <!-- Liquid Glass Segmented Tabs (Active / Archived) -->
+      <div class="liquid-glass rounded-full p-1 grid grid-cols-2 gap-1" role="tablist" aria-label="Chat filter">
+        <button type="button" role="tab" aria-selected="true" data-tab="active" class="tab-btn rounded-full bg-dark-primary text-dark-on-primary py-1.5 text-center transition-colors duration-state-change">
+          <span data-design-text-token="label-md" class="font-label text-label-md">Active</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-tab="archived" class="tab-btn rounded-full text-dark-on-surface-variant py-1.5 text-center transition-colors duration-state-change hover:text-dark-on-surface">
+          <span data-design-text-token="label-md" class="font-label text-label-md">Archived</span>
+        </button>
+      </div>
+
+      <!-- Chat History List (Active) -->
+      <nav id="tab-panel-active" aria-label="Active chats" class="flex-1 flex flex-col gap-gutter-sm overflow-y-auto pr-0.5">
+        <div class="liquid-glass rounded-lg px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0 flex flex-col gap-0.5">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Portfolio write-up</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">Dec 12 · 8 msg</span>
+          </div>
+          <button type="button" aria-label="Chat options" class="w-7 h-7 rounded-full text-dark-on-surface-variant inline-flex items-center justify-center hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">more_vert</span>
+          </button>
+        </div>
+
+        <div class="liquid-glass rounded-lg px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0 flex flex-col gap-0.5">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Stone photo captions</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">Dec 12 · 9 msg</span>
+          </div>
+          <button type="button" aria-label="Chat options" class="w-7 h-7 rounded-full text-dark-on-surface-variant inline-flex items-center justify-center hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">more_vert</span>
+          </button>
+        </div>
+
+        <div class="liquid-glass rounded-lg px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0 flex flex-col gap-0.5">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Explain</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">Dec 11 · 2 msg</span>
+          </div>
+          <button type="button" aria-label="Chat options" class="w-7 h-7 rounded-full text-dark-on-surface-variant inline-flex items-center justify-center hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">more_vert</span>
+          </button>
+        </div>
+
+        <div class="liquid-glass rounded-lg px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0 flex flex-col gap-0.5">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Analyze</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">Dec 11 · 4 msg</span>
+          </div>
+          <button type="button" aria-label="Chat options" class="w-7 h-7 rounded-full text-dark-on-surface-variant inline-flex items-center justify-center hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">more_vert</span>
+          </button>
+        </div>
+
+        <div class="liquid-glass rounded-lg px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0 flex flex-col gap-0.5">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Product pitch ideas</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">Dec 11 · 10 msg</span>
+          </div>
+          <button type="button" aria-label="Chat options" class="w-7 h-7 rounded-full text-dark-on-surface-variant inline-flex items-center justify-center hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">more_vert</span>
+          </button>
+        </div>
+
+        <div class="liquid-glass rounded-lg px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0 flex flex-col gap-0.5">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Summarise brief</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">Dec 8 · 3 msg</span>
+          </div>
+          <button type="button" aria-label="Chat options" class="w-7 h-7 rounded-full text-dark-on-surface-variant inline-flex items-center justify-center hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">more_vert</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- Chat History List (Archived) -->
+      <nav id="tab-panel-archived" aria-label="Archived chats" class="flex-1 flex flex-col gap-gutter-sm overflow-y-auto pr-0.5" hidden>
+        <div class="liquid-glass rounded-lg px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0 flex flex-col gap-0.5">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Q4 launch notes</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">Dec 2 · 6 msg</span>
+          </div>
+          <button type="button" aria-label="Chat options" class="w-7 h-7 rounded-full text-dark-on-surface-variant inline-flex items-center justify-center hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">more_vert</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- Workspace Links & User Profile Footer -->
+      <footer class="flex flex-col gap-gutter-md pt-gutter-sm border-t border-dark-outline-variant">
+        <div class="flex flex-col gap-1">
+          <button type="button" class="w-full flex items-center gap-3 px-2 py-2 rounded-lg text-dark-on-surface transition-colors duration-state-change hover:bg-dark-surface-container-high">
+            <span class="liquid-glass-pill w-8 h-8 rounded-full inline-flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">auto_awesome</span>
+            </span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Agent Workspace</span>
+          </button>
+
+          <button type="button" class="w-full flex items-center gap-3 px-2 py-2 rounded-lg text-dark-on-surface transition-colors duration-state-change hover:bg-dark-surface-container-high">
+            <span class="liquid-glass-pill w-8 h-8 rounded-full inline-flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">description</span>
+            </span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Files &amp; Notes</span>
+          </button>
+        </div>
+
+        <!-- User Profile Glass Card -->
+        <div class="liquid-glass rounded-xl p-2.5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-full bg-dark-primary text-dark-on-primary flex items-center justify-center shrink-0">
+              <span data-design-text-token="title-md" class="font-title text-title-md">S</span>
+            </div>
+            <div class="min-w-0 flex flex-col">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface truncate">Speedy Run</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant truncate">speedyrun14@gmail.com</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" aria-label="Open settings" class="liquid-glass-pill w-8 h-8 rounded-full text-dark-on-surface inline-flex items-center justify-center transition-transform duration-state-change active:scale-95">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">settings</span>
+            </button>
+            <button type="button" aria-label="Sign out" class="liquid-glass-pill w-8 h-8 rounded-full text-dark-on-surface inline-flex items-center justify-center transition-transform duration-state-change active:scale-95">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
+            </button>
+          </div>
+        </div>
+      </footer>
+    </aside>
+  </div>
+
+  <script>
+    (function () {
+      var btns = document.querySelectorAll('.tab-btn');
+      var activePanel = document.getElementById('tab-panel-active');
+      var archivedPanel = document.getElementById('tab-panel-archived');
+      btns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var target = btn.getAttribute('data-tab');
+          btns.forEach(function (b) {
+            var isSelected = b.getAttribute('data-tab') === target;
+            b.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+            b.className = isSelected
+              ? 'tab-btn rounded-full bg-dark-primary text-dark-on-primary py-1.5 text-center transition-colors duration-state-change'
+              : 'tab-btn rounded-full text-dark-on-surface-variant py-1.5 text-center transition-colors duration-state-change hover:text-dark-on-surface';
+          });
+          if (activePanel && archivedPanel) {
+            activePanel.hidden = target !== 'active';
+            archivedPanel.hidden = target !== 'archived';
+          }
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

@@ -18,7 +18,8 @@ data class LocalConversationEntity(
     val messageCount: Long,
     val modelUsed: String,
     val createdAtMillis: Long,
-    val updatedAtMillis: Long
+    val updatedAtMillis: Long,
+    val syncPending: Boolean = false
 )
 
 @Entity(
@@ -37,7 +38,10 @@ data class LocalMessageEntity(
     val agentRunId: String,
     val errorFlag: Boolean,
     val createdAtMillis: Long,
-    val updatedAtMillis: Long
+    val updatedAtMillis: Long,
+    val syncPending: Boolean = false,
+    val feedback: Int = 0, // -1 = thumbs down, 0 = none, 1 = thumbs up
+    val bookmarked: Boolean = false
 )
 
 @Entity(

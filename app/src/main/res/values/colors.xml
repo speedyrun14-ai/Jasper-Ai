@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="jasper_background">#FF07070A</color>
-    <color name="jasper_surface">#FF101116</color>
-    <color name="jasper_primary">#FFD9162B</color>
-    <color name="jasper_secondary">#FFFF5263</color>
-    <color name="jasper_on_surface">#FFF4F5F8</color>
+    <color name="jasper_background">#FF06070B</color>
+    <color name="jasper_splash_background">#FFFFFFFF</color>
+    <color name="jasper_surface">#FF0E1118</color>
+    <color name="jasper_primary">#FFF3F4F6</color>
+    <color name="jasper_secondary">#FF9CA3AF</color>
+    <color name="jasper_on_surface">#FFE5E7EB</color>
 </resources>

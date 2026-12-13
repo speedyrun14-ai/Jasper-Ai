@@ -12,9 +12,20 @@
     <string name="action_attach_file">Attach document</string>
     <string name="action_attach_image">Attach image</string>
     <string name="action_sign_in_google">Continue with Google</string>
+    <string name="action_sign_in_apple">Continue with Apple</string>
     <string name="action_sign_out">Sign out</string>
     <string name="auth_title">Meet Jasper</string>
     <string name="auth_subtitle">Your assistant for questions, ideas, learning and everyday tasks.</string>
-    <string name="offline_banner">You\u2019re offline \u2014 saved conversations, notes, and basic tools remain available.</string>
+    <string name="offline_banner">You\u2019re offline \u2014 saved conversations, notes, and local tools remain available.</string>
     <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="ai_status_online">Online</string>
+    <string name="ai_status_offline_qwen3">Offline</string>
+    <string name="ai_status_offline_limited">Offline</string>
+    <string name="settings_offline_ai_title">Offline AI</string>
+    <string name="qwen3_model_display_name">Offline Assistant</string>
+    <string name="qwen3_download_banner_title">Preparing Offline Assistant</string>
+    <string name="qwen3_action_pause">Pause</string>
+    <string name="qwen3_action_resume">Resume</string>
+    <string name="qwen3_action_retry">Retry</string>
+    <string name="qwen3_action_verify">Check Status</string>
 </resources>
